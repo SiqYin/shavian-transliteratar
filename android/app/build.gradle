@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// CLI overrides come from `-PversionCode=... -PversionName=...` (CI injects
+// them per build). Read the Gradle start parameters directly so a project
+// property name can never collide with the Android DSL properties.
+def cliProps = gradle.startParameter.projectProperties
+def appVersionCode = (cliProps["versionCode"] ?: "1").toString().toInteger()
+def appVersionName = (cliProps["versionName"] ?: "0.2.0").toString()
+
 android {
     namespace 'io.github.siqyin.shavian'
     compileSdk 35
@@ -10,8 +17,8 @@ android {
         applicationId "io.github.siqyin.shavian"
         minSdk 24
         targetSdk 35
-        versionCode (project.findProperty("versionCode") ?: "1").toString().toInteger()
-        versionName (project.findProperty("versionName") ?: "0.2.0").toString()
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     signingConfigs {
