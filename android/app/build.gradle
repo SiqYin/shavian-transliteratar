@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'io.github.siqyin.shavian'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "io.github.siqyin.shavian"
         minSdk 24
-        targetSdk 34
-        versionCode 1
-        versionName "0.1.0"
+        targetSdk 35
+        versionCode (project.findProperty("versionCode") ?: "1").toString().toInteger()
+        versionName (project.findProperty("versionName") ?: "0.2.0").toString()
     }
 
     signingConfigs {
@@ -32,7 +32,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (signingConfigs.release.storeFile != null) {
+            if (System.getenv("ANDROID_KEYSTORE_B64")) {
                 signingConfig signingConfigs.release
             }
         }
@@ -45,5 +45,6 @@ android {
 }
 
 dependencies {
-    // pure WebView shell, no external dependencies
+    // Serves the bundled web assets from a secure virtual https origin.
+    implementation 'androidx.webkit:webkit:1.12.1'
 }

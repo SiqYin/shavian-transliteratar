@@ -7,79 +7,84 @@
 <div align="center">
     <h1>𐑖𐑱𐑝𐑾𐑯 Translittérateur shavien</h1>
     <p><b>Texte anglais ⇄ alphabet shavien, entièrement dans votre navigateur.</b></p>
-    <p>Sans serveur, sans étape de compilation, sans compte.</p>
+    <p>Sans serveur, sans étape de compilation pour l'utilisateur, sans compte.</p>
 </div>
 
 ---
 
 ## Application web
 
-**→ [https://siqyin.github.io/shavian-transliteratar/](https://siqyin.github.io/shavian-transliteratar/)**
-
-La même page s'installe comme application hors ligne (PWA) sur ordinateur et Android.
-
-## Téléchargements
-
-Récupérez l'**installateur Windows / l'exécutable portable** et l'**APK Android** depuis les [Releases](https://github.com/SiqYin/shavian-transliteratar/releases). Ce sont des applications hors ligne avec le lexique CMUdict intégral.
+**→ [https://siqyin.github.io/shavian-transliteratar/](https://siqyin.github.io/shavian-transliteratar/)** — installable comme application hors ligne (PWA) sur ordinateur et Android. Les installateurs Windows / version portable et l'APK Android sont dans [Releases](https://github.com/SiqYin/shavian-transliteratar/releases).
 
 ## Fonctionnalités
 
-- Anglais → shavien via [CMUdict](https://github.com/cmusphinx/cmudict) 0.7b, en modes **General American** et **RP britannique** (non rhotique)
-- Sortie API (alphabet phonétique international) avec placement correct de l'accent de syllabe
-- Shavien → anglais grâce à un lexique inverse par programmation dynamique pondéré par la fréquence
-- Mots absents du dictionnaire traités par des règles lettre-son de type NRL
-- **Sigles** absents du dictionnaire (`RP`, `ATM`, tickers inconnus) épelés avec les noms des lettres
-- Nombres, ordinaux, années et décimales ; les cinq abréviations shaviennes classiques ; point des noms propres
-- Variantes de prononciation par mot (`read` présent/passé, `record` nom/verbe, …)
-- Interface en **8 langues** : English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano
-- PWA installable et hors ligne, déployable telle quelle sur GitHub Pages
+- Anglais → shavien via [CMUdict](https://github.com/cmusphinx/cmudict) (version figée dans `data/sources.lock.json`), en modes **General American** et **anglais britannique (non rhotique)**. Le mode britannique convertit les phonèmes américains par une couche phonologique britannique (ensembles lexicaux LOT/CLOTH/BATH, r de liaison, ligatures NEAR/SQUARE/NORTH/START, exceptions `-urry`) ; exceptions et règles dans `docs/design.md`.
+- Sortie **API large** avec accents toniques dans les deux modes ; l'API et le shavien sont générés à partir des mêmes jetons phonologiques et ne peuvent pas diverger.
+- Shavien → anglais : **décodeur de Viterbi** pondéré par la fréquence (lecture mot entier, candidats du dictionnaire, segments inconnus ré-orthographiés), conservation de la ponctuation, des tirets et du texte mixte.
+- La sortie inverse restaure la majuscule initiale, `I` et la majuscule signalée par les **namer dots** ; les sigles pointés (`U.S.`) sont épelés.
+- Mots hors dictionnaire : règles **graphème → phonème** pilotées par les données (`web/lts.js`), accent et réduction vocalique automatiques ; qualité mesurée par `tools/eval_g2p.js` sur des mots CMUdict mis de côté (≈30 % de correspondance phonémique exacte sur cet échantillon riche en noms propres ; c'est un recours heuristique, pas un dictionnaire de prononciation).
+- **Sigles hors dictionnaire** (2 à 4 majuscules comme `RP`, `ATM`, tickers inconnus, formes pointées) épelés en noms de lettres ; une petite liste de sigles-mots (`NASA`, `NATO`, `AIDS`, …) reste prononcée comme un mot.
+- Nombres : cardinaux de longueur quelconque (exacts, par chaîne), ordinaux (`1st`, `21st`), années (`1905`, `2000`, `2024`), décimales lues chiffre par chiffre, heures (`3:45`), fractions (`3/4`), monnaie (`$5.50`), pourcentages, nombres négatifs, codes `007`, versions pointées.
+- Cinq abréviations classiques (`the`, `of`, `and`, `to`, `for`), namer dots optionnels, variantes de prononciation par fragment (y compris mots à tiret : `read`, `record`, `live`…).
+- Interface en **8 langues** : English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
+- PWA hors ligne avec cache versionné (identifiant de build inscrit dans `sw.js` par `tools/build_data.py`), jetons de mots accessibles au clavier, onglets et zones d'état ARIA.
 
-## Exécuter localement
+## Exécution locale
 
 ```bash
-python -m http.server 8000
-# → http://127.0.0.1:8000/
+python -m http.server 8000   # → http://127.0.0.1:8000/
 ```
-
-Rien à installer ni à compiler.
 
 ## Détection automatique de la langue
 
-- **Page web :** la géolocalisation par IP décide (`ipwho.is` / `get.geojs.io` / `api.country.is`, en secours successifs). Chine continentale → 简体中文 ; Hong Kong / Macao / Taïwan → 繁體中文 ; Japon → 日本語 ; pays francophones → Français ; Allemagne / Autriche / Liechtenstein → Deutsch ; pays dont l'espagnol ou le portugais est langue officielle → Español ; Italie / Saint-Marin / Vatican → Italiano. Les pays anglophones, les régions non couvertes et les pays ayant **deux ou plus** des langues candidates comme langues officielles (Suisse, Belgique, Luxembourg, Canada, Cameroun, …) basculent en anglais.
-- **Application installée (ordinateur / Android) :** la langue du système est vérifiée d'abord ; l'IP n'est consultée que si elle n'appartient pas aux huit langues proposées.
-- Un choix manuel est toujours mémorisé et l'emporte sur la détection.
-
-La table de correspondance détaillée figure dans [`web/lang-detect.js`](web/lang-detect.js).
+- **Page web** : géo-IP (`ipwho.is` / `get.geojs.io` / `api.country.is`, en repli successif). Chine continentale → 简体中文 ; Hong Kong/Macao/Taïwan → 繁體中文 ; Japon → 日本語 ; pays francophones → Français ; Allemagne/Autriche/Liechtenstein → Deutsch ; pays où l'espagnol ou le portugais est officiel → Español ; Italie/Saint-Marin/Vatican → Italiano. Pays anglophones, régions non attribuées et pays à **deux langues officielles candidates ou plus** (Suisse, Belgique, Luxembourg, Canada, Cameroun…) → anglais.
+- **Application installée** : la langue du système est testée d'abord ; la géo-IP n'est consultée que si elle ne fait pas partie des huit langues.
+- Un choix manuel est stocké sous sa propre clé `shavian-lang-manual` et gagne toujours ; le résultat de la géo-IP n'est pas enregistré comme choix manuel.
+- La page contacte jusqu'à trois services publics de géo-IP au démarrage ; la CSP liste exactement ces hôtes. Aucun serveur propre.
 
 ## Tests
 
 ```bash
-node tests/test.js        # moteur : translittération, API, RP, aller-retour, sigles, point des noms
-node tests/test_lang.js   # règles de correspondance IP-géo et langue système
+npm test                        # moteur + régressions + règles de langue + i18n + évaluation G2P
+node tests/test.js
+node tests/test_regressions.js
+node tests/test_lang.js
+node tests/test_i18n.js
+node tools/eval_g2p.js 25
 ```
 
-## Chaîne de données
+## Pipeline de données
 
 ```bash
-python tools/fetch_data.py   # télécharge CMUdict + les textes de référence Wikipédia
-python tools/build_data.py   # génère web/tables.js et web/data.js
+python tools/fetch_data.py   # télécharge CMUdict figé (sha256 vérifié)
+python tools/fetch_aux.py    # télécharge la liste de fréquences et la police figées (sha256 vérifié)
+python tools/build_data.py   # génère web/tables.js, web/data.js, web/reverse.js et inscrit l'ID de build dans sw.js
 ```
 
-Les fichiers générés sont déjà dans le dépôt : Python n'est pas nécessaire pour utiliser l'application.
+Les fichiers générés sont versionnés ; provenances, URL, commits et SHA-256 sont dans `data/sources.lock.json`. La construction est déterministe et vérifiée par la CI.
 
 ## Structure
 
 | Chemin | Rôle |
 | --- | --- |
-| `index.html`, `sw.js`, `manifest.webmanifest` | Page, cache hors ligne (stale-while-revalidate), manifeste PWA |
-| `web/engine.js` | Logique pure : lexique, règles lettre-son, API, codage/décodage shavien |
-| `web/tables.js`, `web/data.js` | Tables Unicode/phonèmes et lexique compact issu de CMUdict (générés) |
-| `web/i18n.js`, `web/lang-detect.js` | Traductions de l'interface et détection automatique |
-| `web/app.js`, `web/styles.css` | Interface du navigateur |
-| `tools/` | Scripts Python de génération des données |
-| `data/` | Dictionnaire source, liste de fréquence, police |
-| `tests/` | Suites de tests Node |
+| `index.html`, `sw.js`, `manifest.webmanifest` | Page (CSP), cache hors ligne, manifeste PWA |
+| `web/engine.js` | Pipeline : jetons, lexique, conversion aller/retour, segments structurés |
+| `web/phonetics.js` | Couche ARPABET / phonèmes britanniques → shavien + API |
+| `web/g2p.js`, `web/lts.js` | Matcher graphème-phonème, accent ; données de règles |
+| `web/numbers.js` | Nombres (cardinaux, ordinaux, années, décimales, heures, fractions) |
+| `web/tables.js`, `web/data.js`, `web/reverse.js` | Tables et lexiques générés ; `reverse.js` chargé paresseusement |
+| `web/i18n.js`, `web/lang-detect.js`, `web/app.js`, `web/styles.css` | Interface |
+| `tools/`, `data/`, `tests/` | Scripts, données sources, tests Node |
+| `electron-main.js`, `android/` | Coques bureau et Android |
+| `licenses/`, `THIRD_PARTY_NOTICES.md` | Textes de licence et attributions |
+
+## Limites connues
+
+- Les homophones (`sells`/`cells`, `would`/`wood`) sont départagés par fréquence ; les noms propres sans namer dot restent en minuscules.
+- Le mode britannique est une conversion par règles et ensembles lexicaux avec une petite liste d'exceptions ; mots rares et noms propres peuvent échapper à un phonème britannique spécifique.
+- Les règles LTS et l'accent sont un recours heuristique suivi par `tools/eval_g2p.js`.
+- Le navigateur analyse `web/data.js` (≈ 2,4 Mo) et, à la demande, `web/reverse.js` (≈ 2,2 Mo) ; voir `docs/design.md`.
 
 ## Licence
 
-Code : [MIT](LICENSE). Données incluses : CMUdict (licence CMUdict) et Noto Sans Shavian (SIL OFL 1.1) — voir [LICENSE](LICENSE) pour le détail.
+Code : [MIT](LICENSE). Données : CMUdict (licence BSD), FrequencyWords (CC BY-SA 4.0), Noto Sans Shavian (SIL OFL 1.1) — textes intégraux dans `licenses/`, détails dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

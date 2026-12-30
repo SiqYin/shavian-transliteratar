@@ -4,8 +4,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("../data/noto-sans-shavian.woff2") format("woff2"),
-       url("https://fonts.gstatic.com/s/notosansshavian/v18/CHy5V_HZE0jxJBQlqAeCKjJvQBNF4HEaQJhf2A.woff2") format("woff2");
+  src: url("../data/noto-sans-shavian.woff2") format("woff2");
   unicode-range: U+10450-1047F;
 }
 
@@ -194,6 +193,13 @@ main {
   color: var(--muted);
 }
 .panel-head label { cursor: default; }
+.panel-head .panel-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 .spacer { flex: 1; }
 
 textarea {
@@ -239,11 +245,26 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 .output .w {
+  /* rendered as a <button> for keyboard access; reset it back to inline text */
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  text-align: inherit;
   cursor: pointer;
   border-radius: 5px;
   padding: 2px 3px;
   margin: 0 -1px;
 }
+.output .w:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.output .latin { color: var(--muted); font-style: italic; }
 .output .w.sel {
   background: var(--accent-soft);
   outline: 1px solid var(--accent);
@@ -312,6 +333,7 @@ textarea:focus-visible {
   flex-wrap: wrap;
   gap: 6px;
 }
+.variant-btns .k { color: var(--muted); font-size: 0.8rem; align-self: center; }
 .variant-btns button {
   border: 1px solid var(--line);
   background: #fff;
@@ -439,7 +461,8 @@ textarea:focus-visible {
 
   .output .w { padding: 4px 3px; }
   .detail .k { flex-basis: 100%; }
-  .variant-btns button { flex: 1 1 auto; min-height: var(--tap); }
+  .variant-btns .k { color: var(--muted); font-size: 0.8rem; align-self: center; }
+.variant-btns button { flex: 1 1 auto; min-height: var(--tap); }
 
   .letter-grid {
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
@@ -505,4 +528,11 @@ button, select, textarea, .output .w {
 }
 button, select {
   touch-action: manipulation;
+}
+
+.noscript-note {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  color: #8a5a28;
 }

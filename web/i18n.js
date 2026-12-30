@@ -12,7 +12,8 @@
   "use strict";
 
   var EN = "en";
-  var STORAGE_KEY = "shavian-lang";
+  var STORAGE_KEY = "shavian-lang-manual";
+  var LEGACY_KEY = "shavian-lang";
   var listeners = [];
 
   // Native endonyms for the selector
@@ -47,10 +48,13 @@
       sample: "Sample",
       clear: "Clear",
       copy: "Copy result",
+      copyFail: "Copy failed",
       copied: "Copied",
       langLabel: "Language",
+      dirLabel: "Direction",
       warnOov: "Not in CMUdict \u2014 guessed with letter-to-sound rules: ",
       warnSeg: "No whole-word match \u2014 segmented / respelled: ",
+      warnLoad: "Could not load the reverse lexicon.",
       warnLimit: "Over the 2000-word limit \u2014 only the first 2000 words are converted.",
       chartTitle: "Alphabet (Unicode U+10450\u2013U+1047F)",
       gTall: "Tall letters (voiceless consonants)",
@@ -71,6 +75,7 @@
       kSpoken: "Read as",
       kEnglish: "English",
       kHomophones: "Homophones",
+      kSplit: "Split as",
       kDefault: "default",
       kVariant: "variant",
       phEn: "Type English here\u2026 (up to 2000 words)",
@@ -95,10 +100,13 @@
       sample: "示例",
       clear: "清空",
       copy: "复制结果",
+      copyFail: "复制失败",
       copied: "已复制",
       langLabel: "界面语言",
+      dirLabel: "转换方向",
       warnOov: "以下词不在 CMUdict 中，按字母—读音规则推测：",
       warnSeg: "以下萧伯纳词无法整词匹配，按切分 / 推拼处理：",
+      warnLoad: "无法加载反向词典，请检查网络或刷新重试。",
       warnLimit: "已超过 2000 词上限，仅转换前 2000 词。",
       chartTitle: "字母表（Unicode U+10450–U+1047F）",
       gTall: "高字母（清辅音）",
@@ -119,6 +127,7 @@
       kSpoken: "读作",
       kEnglish: "英语",
       kHomophones: "同音异形词",
+      kSplit: "切分",
       kDefault: "默认读音",
       kVariant: "异读",
       phEn: "在此输入英语……（最多 2000 词）",
@@ -143,10 +152,13 @@
       sample: "範例",
       clear: "清空",
       copy: "複製結果",
+      copyFail: "複製失敗",
       copied: "已複製",
       langLabel: "介面語言",
+      dirLabel: "轉換方向",
       warnOov: "以下詞不在 CMUdict 中，按字母—讀音規則推測：",
       warnSeg: "以下蕭伯納詞無法整詞匹配，按切分 / 推拼處理：",
+      warnLoad: "無法載入反向詞典，請檢查網路或重新整理後再試。",
       warnLimit: "已超過 2000 詞上限，僅轉換前 2000 詞。",
       chartTitle: "字母表（Unicode U+10450–U+1047F）",
       gTall: "高字母（清輔音）",
@@ -167,6 +179,7 @@
       kSpoken: "讀作",
       kEnglish: "英語",
       kHomophones: "同音異形詞",
+      kSplit: "切分",
       kDefault: "預設讀音",
       kVariant: "異讀",
       phEn: "在此輸入英語……（最多 2000 詞）",
@@ -191,10 +204,13 @@
       sample: "例",
       clear: "クリア",
       copy: "結果をコピー",
+      copyFail: "コピー失敗",
       copied: "コピーしました",
       langLabel: "表示言語",
+      dirLabel: "変換方向",
       warnOov: "CMUdict にない語（文字—音素規則で推定）：",
       warnSeg: "単語全体では一致せず、分割 / 再綴りした語：",
+      warnLoad: "逆引き辞書を読み込めませんでした。",
       warnLimit: "2000語の上限を超えました。先頭の2000語のみ変換します。",
       chartTitle: "字母表（Unicode U+10450–U+1047F）",
       gTall: "長い文字（無声子音）",
@@ -215,6 +231,7 @@
       kSpoken: "読み",
       kEnglish: "英語",
       kHomophones: "同綴り同音の別語",
+      kSplit: "分割",
       kDefault: "標準の発音",
       kVariant: "別発音",
       phEn: "ここに英語を入力…（最大2000語）",
@@ -239,10 +256,13 @@
       sample: "Exemple",
       clear: "Effacer",
       copy: "Copier le résultat",
+      copyFail: "Échec de la copie",
       copied: "Copié",
       langLabel: "Langue",
+      dirLabel: "Sens de conversion",
       warnOov: "Absents de CMUdict — déduits par les règles lettre/son : ",
       warnSeg: "Sans correspondance directe — segmentés / réorthographiés : ",
+      warnLoad: "Impossible de charger le lexique inverse.",
       warnLimit: "Limite de 2 000 mots dépassée — seuls les 2 000 premiers mots sont convertis.",
       chartTitle: "Alphabet (Unicode U+10450–U+1047F)",
       gTall: "Lettres hautes (consonnes sourdes)",
@@ -263,6 +283,7 @@
       kSpoken: "Prononcé",
       kEnglish: "Anglais",
       kHomophones: "Homophones",
+      kSplit: "Découpage",
       kDefault: "prononciation par défaut",
       kVariant: "variante",
       phEn: "Saisissez l'anglais ici… (2 000 mots max)",
@@ -287,10 +308,13 @@
       sample: "Ejemplo",
       clear: "Borrar",
       copy: "Copiar resultado",
+      copyFail: "Error al copiar",
       copied: "Copiado",
       langLabel: "Idioma",
+      dirLabel: "Dirección",
       warnOov: "No están en CMUdict — estimados por reglas letra-sonido: ",
       warnSeg: "Sin coincidencia de palabra completa — segmentados / reescritos: ",
+      warnLoad: "No se pudo cargar el léxico inverso.",
       warnLimit: "Se superó el límite de 2000 palabras — solo se convierten las primeras 2000.",
       chartTitle: "Alfabeto (Unicode U+10450–U+1047F)",
       gTall: "Letras altas (consonantes sordas)",
@@ -311,6 +335,7 @@
       kSpoken: "Leído como",
       kEnglish: "Inglés",
       kHomophones: "Homófonos",
+      kSplit: "Segmentado",
       kDefault: "pronunciación predeterminada",
       kVariant: "variante",
       phEn: "Escribe inglés aquí… (máx. 2000 palabras)",
@@ -335,10 +360,13 @@
       sample: "Beispiel",
       clear: "Leeren",
       copy: "Ergebnis kopieren",
+      copyFail: "Kopieren fehlgeschlagen",
       copied: "Kopiert",
       langLabel: "Sprache",
+      dirLabel: "Richtung",
       warnOov: "Nicht in CMUdict – über Buchstaben-Laut-Regeln erschlossen: ",
       warnSeg: "Keine Ganzworttreffer – segmentiert / neu buchstabiert: ",
+      warnLoad: "Reverse-Lexikon konnte nicht geladen werden.",
       warnLimit: "Limit von 2000 Wörtern überschritten – nur die ersten 2000 werden umgewandelt.",
       chartTitle: "Alphabet (Unicode U+10450–U+1047F)",
       gTall: "Hohe Buchstaben (stimmlose Konsonanten)",
@@ -359,6 +387,7 @@
       kSpoken: "Gelesen als",
       kEnglish: "Englisch",
       kHomophones: "Homophone",
+      kSplit: "Zerlegt als",
       kDefault: "Standardaussprache",
       kVariant: "Variante",
       phEn: "Hier Englisch eingeben … (max. 2000 Wörter)",
@@ -383,10 +412,13 @@
       sample: "Esempio",
       clear: "Cancella",
       copy: "Copia il risultato",
+      copyFail: "Copia non riuscita",
       copied: "Copiato",
       langLabel: "Lingua",
+      dirLabel: "Direzione",
       warnOov: "Non nel CMUdict — ricostruiti con regole lettera-suono: ",
       warnSeg: "Nessuna corrispondenza per parola intera — segmentati / rifusi: ",
+      warnLoad: "Impossibile caricare il lessico inverso.",
       warnLimit: "Superato il limite di 2000 parole — vengono convertite solo le prime 2000.",
       chartTitle: "Alfabeto (Unicode U+10450–U+1047F)",
       gTall: "Lettere alte (consonanti sorde)",
@@ -407,6 +439,7 @@
       kSpoken: "Letto come",
       kEnglish: "Inglese",
       kHomophones: "Omofoni",
+      kSplit: "Segmentato in",
       kDefault: "pronuncia predefinita",
       kVariant: "variante",
       phEn: "Scrivi qui l'inglese… (max 2000 parole)",
@@ -464,22 +497,41 @@
 
   function onChange(fn) { listeners.push(fn); }
 
+  /** Apply an automatically detected language without treating it as a manual choice. */
+  function setLangAuto(lang) {
+    if (!MESSAGES[lang]) { return; }
+    setLang(lang, { persist: false });
+  }
+
   function savedLang() {
     try {
       var v = localStorage.getItem(STORAGE_KEY);
-      return MESSAGES[v] ? v : null;
+      if (MESSAGES[v]) { return v; }
+      // migrate the legacy single key on first run of the new version
+      var old = localStorage.getItem(LEGACY_KEY);
+      if (MESSAGES[old]) {
+        localStorage.setItem(STORAGE_KEY, old);
+        localStorage.removeItem(LEGACY_KEY);
+        return old;
+      }
+      return null;
     } catch (e) { return null; }
   }
+
+  function manualLang() { return savedLang(); }
 
   return {
     t: t,
     apply: apply,
     setLang: setLang,
+    setLangAuto: setLangAuto,
     getLang: getLang,
     onChange: onChange,
     savedLang: savedLang,
+    manualLang: manualLang,
     languages: ORDER.slice(),
     langName: function (l) { return LANG_NAMES[l] || l; },
-    STORAGE_KEY: STORAGE_KEY
+    STORAGE_KEY: STORAGE_KEY,
+    _messages: MESSAGES
   };
 });

@@ -1,0 +1,22 @@
+{
+  "sources": {
+    "cmudict": {
+      "url": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+      "dest": "data/cmudict.dict",
+      "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+      "license": "CMUdict BSD-style license (see THIRD_PARTY_NOTICES.md)"
+    },
+    "frequency": {
+      "url": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/en/en_50k.txt",
+      "dest": "data/freq_en.txt",
+      "sha256": "5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458",
+      "license": "Content CC BY-SA 4.0 (FrequencyWords by Hermit Dave, derived from OpenSubtitles2018)"
+    },
+    "notosh": {
+      "url": "https://fonts.gstatic.com/s/notosansshavian/v18/CHy5V_HZE0jxJBQlqAeCKjJvQBNF4HEaQJhf2A.woff2",
+      "dest": "data/noto-sans-shavian.woff2",
+      "sha256": "bf61f708a8360eb8e0933ec07f24eae3e39d2b2503ec5a43e0407235d64f06fa",
+      "license": "SIL Open Font License 1.1 (see THIRD_PARTY_NOTICES.md)"
+    }
+  }
+}

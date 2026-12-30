@@ -24,7 +24,14 @@ SOFTWARE.
 
 Bundled third-party data and assets are distributed under their own licenses:
 
-- CMU Pronouncing Dictionary (data/cmudict.dict) — CMUdict, BSD-style license.
-  Copyright (C) Carnegie Mellon University. All rights reserved.
+- CMU Pronouncing Dictionary (data/cmudict.dict) — CMUdict BSD-style license.
+  Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+  Full text: licenses/CMUdict-LICENSE.txt
 - Noto Sans Shavian (data/noto-sans-shavian.woff2) — SIL Open Font License 1.1.
-  Copyright 2022 The Noto Project Authors.
+  Copyright 2022 The Noto Project Authors. Full text: licenses/OFL-1.1.txt
+- FrequencyWords word list (data/freq_en.txt and derived frequency buckets /
+  common-word ranking in web/data.js and web/reverse.js) — CC BY-SA 4.0.
+  Attribution: Hermit Dave, FrequencyWords, derived from OpenSubtitles2018.
+  Full text: licenses/CC-BY-SA-4.0.txt
+
+See THIRD_PARTY_NOTICES.md for full attribution details and data provenance.

@@ -2,14 +2,30 @@ package io.github.siqyin.shavian;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Thin WebView shell around the bundled web app (assets/www/index.html). */
+import androidx.webkit.WebViewAssetLoader;
+
+/**
+ * Thin WebView shell around the bundled web app.
+ *
+ * Assets are served through WebViewAssetLoader under
+ * https://appassets.androidplatform.net/assets/www/ instead of file:// URLs,
+ * so the WebView needs no file-system access and the page runs in a normal
+ * secure HTTPS origin.
+ */
 public class MainActivity extends Activity {
+
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String APP_URL = "https://" + APP_HOST + "/assets/www/index.html";
 
     private WebView webView;
 
@@ -23,22 +39,62 @@ public class MainActivity extends Activity {
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);          // localStorage: i18n + detection choice
-        s.setAllowFileAccess(true);
-        s.setAllowUniversalAccessFromFileURLs(true);  // geo-IP fetch fallback
-        s.setAllowFileAccessFromFileURLs(true);
+        s.setDomStorageEnabled(true);                 // localStorage: i18n + manual language choice
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if ("https".equals(url.getScheme()) && APP_HOST.equals(url.getHost())) {
+                    return false;                     // stay inside the bundled app
+                }
+                // External web links open in the user's browser; everything else is blocked.
+                if ("https".equals(url.getScheme()) || "http".equals(url.getScheme())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    } catch (Exception ignored) {
+                        // no browser installed: keep the current page
+                    }
+                }
+                return true;
+            }
+        });
         webView.setBackgroundColor(0xFFFBFAF6);
-        webView.loadUrl("file:///android_asset/www/index.html");
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+        } else {
+            webView.loadUrl(APP_URL);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) {
+            webView.saveState(outState);
+        }
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && webView != null && webView.canGoBack()) {
             webView.goBack();
             return true;
         }

@@ -169,13 +169,13 @@ def build_shavian_to_arpabet():
         "\U00010471": ["EY"], "\U00010468": ["AE"], "\U00010472": ["AY"],
         "\U00010469": ["AH", "AX"],          # Ado: CMUdict writes schwa as AH0
         "\U00010473": ["AH"],                # Up  /ʌ/
-        "\U0001046A": ["AH", "UH"],          # On  /ɒ/ ~ US /ʌ/
+        "\U0001046A": ["AA", "AH", "UH"],    # On  /ɒ/ (UK LOT; also matches AE only via Ah)
         "\U0001046B": ["UH", "AH"],          # Wool /ʊ/
         "\U00010474": ["OW"],                # Oak
         "\U00010475": ["UW"],                # Ooze
         "\U0001046C": ["AW"],                # Out
         "\U00010476": ["OY"],                # Oil
-        "\U0001046D": ["AA"],                # Ah
+        "\U0001046D": ["AA", "AE"],          # Ah (UK PALM/BATH)
         "\U00010477": ["AO", "AA"],          # Awe /ɔː/ (US /ɔ/, some /ɑ/)
         "\U0001047B": ["ER"],                # Err
         "\U0001047C": ["ER"],                # Array

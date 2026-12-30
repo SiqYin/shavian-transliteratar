@@ -141,11 +141,13 @@
 
   function isStandaloneApp() {
     if (typeof window === "undefined" || !window.matchMedia) { return false; }
-    // installed PWA (display-mode) or the packaged Windows / Android shell,
-    // which loads the page over file://
+    // installed PWA (display-mode) or the packaged Windows / Android shell
+    // (Windows Electron loads file://; Android serves assets from
+    // https://appassets.androidplatform.net via WebViewAssetLoader)
     return window.matchMedia("(display-mode: standalone)").matches ||
            window.navigator && window.navigator.standalone === true ||
-           typeof location !== "undefined" && location.protocol === "file:";
+           typeof location !== "undefined" && (location.protocol === "file:" ||
+             (location.hostname === "appassets.androidplatform.net"));
   }
 
   /* mode: "web" forces geo-IP, "app" checks the system language first; when

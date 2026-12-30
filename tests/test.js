@@ -8,7 +8,12 @@ const vm = require("vm");
 const ROOT = path.join(__dirname, "..");
 global.window = global;
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "tables.js"), "utf8"), { filename: "tables.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "lts.js"), "utf8"), { filename: "lts.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "numbers.js"), "utf8"), { filename: "numbers.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "phonetics.js"), "utf8"), { filename: "phonetics.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "g2p.js"), "utf8"), { filename: "g2p.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "data.js"), "utf8"), { filename: "data.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "reverse.js"), "utf8"), { filename: "reverse.js" });
 const S = require(path.join(ROOT, "web", "engine.js"));
 
 /* readable Shavian helpers (official codepoints U+10450..U+1047F) */
@@ -80,16 +85,16 @@ eq(fw("car", { mode: "uk" }), C(SH.Kick, SH.Are), "car RP = Kick-Are");
 eq(fw("car", { mode: "us" }), C(SH.Kick, SH.Ah, SH.Roar), "car US = Kick-Ah-Roar");
 eq(fw("here", { mode: "uk" }), C(SH.Haha, SH.Ear), "here RP = Haha-Ear");
 eq(fw("work", { mode: "uk" }), C(SH.Woe, SH.Err, SH.Kick), "work RP = Woe-Err-Kick");
-eq(fw("very", { mode: "uk" }), C(SH.Vow, SH.Air, SH.Roar, SH.Eat), "very RP keeps linking r");
+eq(fw("very", { mode: "uk" }), C(SH.Vow, SH.Egg, SH.Roar, SH.Eat), "very RP = DRESS + linking r");
 
 section("4. Shavian -> English");
-eq(back(C(SH.Kick, SH.Ash, SH.Tot)), "cat", "reverse cat");
-eq(back(C(SH.Fee, SH.Oak, SH.Nun)), "phone", "reverse phone");
-eq(back(C(SH.If, SH.Hung, SH.Gag, SH.Loll, SH.If, SH.Sure)), "english", "reverse english");
-eq(back(C(SH.Sure, SH.Awe)), "shaw", "reverse shaw");
-eq(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak)), "hello", "reverse hello");
-eq(back(C(SH.Kick, SH.Ado, SH.Mime, SH.Peep, SH.Yew, SH.Tot, SH.Array)), "computer", "reverse computer");
-ok(/\bhello world\b/.test(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Array, SH.Loll, SH.Dead))), "reverse two words",
+eq(back(C(SH.Kick, SH.Ash, SH.Tot)), "Cat", "reverse cat");
+eq(back(C(SH.Fee, SH.Oak, SH.Nun)), "Phone", "reverse phone");
+eq(back(C(SH.If, SH.Hung, SH.Gag, SH.Loll, SH.If, SH.Sure)), "English", "reverse english");
+eq(back(C(SH.Sure, SH.Awe)), "Shaw", "reverse shaw");
+eq(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak)), "Hello", "reverse hello");
+eq(back(C(SH.Kick, SH.Ado, SH.Mime, SH.Peep, SH.Yew, SH.Tot, SH.Array)), "Computer", "reverse computer");
+ok(/^Hello world$/.test(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Array, SH.Loll, SH.Dead))), "reverse two words",
   back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Array, SH.Loll, SH.Dead)));
 
 section("5. Round trip on prose");
@@ -119,11 +124,28 @@ for (const line of corpus) {
 console.log(`   prose round trip: ${exact}/${totalWords} words`);
 ok(exact / totalWords >= 0.9, "prose round trip >= 90%", wrongList.slice(0, 15).join(", "));
 
-section("5b. Whole-sentence round trip (word alignment)");
+section("5b. Whole-sentence round trip (golden, case + punctuation)");
 {
+  // Reverse output is compared with a golden string. Known homophone
+  // substitutions (cells/sells, would/wood, male/mail, Whether/weather) are
+  // unavoidable without a language model; everything else must match exactly,
+  // including punctuation and sentence/name capitalisation.
+  const GOLDEN = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Knowledge is power; time is money.",
+    "Peter Piper picked a peck of pickled peppers.",
+    "She cells seashells by the seashore.",
+    "How much would would a woodchuck chuck?",
+    "I really thought you would have told me sooner.",
+    "My bank account is empty; I am completely broke.",
+    "Please send the report to my e-male address before Friday.",
+    "It was the best of times, it was the worst of times.",
+    "Whether forecasting is difficult in mountainous regions."
+  ];
   let sTotal = 0, sExact = 0;
   const bad = [];
-  for (const line of corpus) {
+  for (let i = 0; i < corpus.length; i++) {
+    const line = corpus[i];
     const res = S.textToShavian(line, {});
     const rev = S.shavianToEnglish(res.shavian, {});
     const shTokens = res.shavian.trim().split(/\s+/);
@@ -132,10 +154,11 @@ section("5b. Whole-sentence round trip (word alignment)");
       bad.push(`[align ${shTokens.length}/${enTokens.length}] ${line}`);
     }
     sTotal++;
-    if (rev.english.replace(/\s+/g, " ").trim().toLowerCase() ===
-        line.replace(/[^a-zA-Z']/g, "").replace(/\s+/g, " ").trim().toLowerCase()) sExact++;
+    if (rev.english === GOLDEN[i]) sExact++;
+    else bad.push(`golden ${JSON.stringify(line)} -> ${JSON.stringify(rev.english)}`);
   }
-  console.log(`   sentences with identical token count: ${sTotal - bad.length}/${sTotal}`);
+  console.log(`   sentences matching golden output: ${sExact}/${sTotal}`);
+  ok(sExact === sTotal, "whole-sentence round trip matches golden", bad.slice(0, 6).join(" | "));
   ok(bad.length === 0, "sentence token counts preserved", bad.slice(0, 4).join(" | "));
 }
 
@@ -160,7 +183,7 @@ eq(fw("42"), fw("forty-two"), "42");
 eq(fw("3.5"), fw("three point five"), "3.5");
 eq(fw("the", { abbrev: true }), SH.They, "abbrev the -> They");
 eq(fw("the", { abbrev: false }), C(SH.They, SH.Ado), "full the -> They-Ado");
-ok(back(S.textToShavian("John lives in New York.", {}).shavian) === "john lives in new york.",
+ok(back(S.textToShavian("John lives in New York.", {}).shavian) === "John lives in New York.",
   "reverse sentence with names", back(S.textToShavian("John lives in New York.", {}).shavian));
 ok(fw("Hello, world!").includes(","), "punctuation preserved", fw("Hello, world!"));
 

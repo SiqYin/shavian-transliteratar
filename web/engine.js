@@ -4,7 +4,8 @@
  *  Shavian text  ->  phonemes  ->  best English spelling (frequency-weighted
  *                     segmentation)  +  IPA
  *
- * Tables come from tools/build_data.py (Unicode U+10450..U+1047F, CMUdict 0.7b).
+ * Tables come from tools/build_data.py (Unicode U+10450..U+1047F, CMUdict).
+ * LTS rules live in web/lts.js (SHAVIAN_LTS).
  */
 (function (root, factory) {
   "use strict";
@@ -20,37 +21,52 @@
   var D = (typeof window !== "undefined" && window.SHAVIAN_DATA) || (typeof SHAVIAN_DATA !== "undefined" ? SHAVIAN_DATA : null);
   if (!T || !D) { throw new Error("SHAVIAN_TABLES / SHAVIAN_DATA not loaded"); }
 
+  function dict() { return Object.create(null); }
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
   /* ------------------------------------------------------------------ data */
   var PH_CHARS = D.phChars;
-  var PH_BY_CHAR = {};
+  var PH_BY_CHAR = dict();
   for (var i = 0; i < T.phones.length; i++) { PH_BY_CHAR[PH_CHARS[i]] = T.phones[i]; }
-  var CHAR_BY_PH = {};
+  var CHAR_BY_PH = dict();
   for (var k = 0; k < T.phones.length; k++) { CHAR_BY_PH[T.phones[k]] = PH_CHARS[k]; }
 
-  var VOWEL = {};
-  T.vowels.forEach(function (v) { VOWEL[v] = true; });
-  var SYLLABIC = {};
-  T.syllabic.forEach(function (v) { SYLLABIC[v] = true; });
-  var PH2SH_US = T.ph2sh_us, PH2SH_UK = T.ph2sh_uk;
-  var IPA = T.ipa, IPA_LONG = {}, IPA_RED = T.ipaReduced;
-  T.ipaLong.forEach(function (p) { IPA_LONG[p] = true; });
 
-  var SH_CHARS = {};
-  for (var ci = 0; ci < 0x80; ci++) { /* noop, keep ASCII range clean */ }
-  var SH_TO_PH = {};          // Shavian char -> [[phone,...], ...]
-  for (var ch in T.sh2ph) { SH_TO_PH[ch] = T.sh2ph[ch]; }
-  var SH_SET = {};
-  for (var ch2 in T.sh2ph) { SH_SET[ch2] = true; }
-  // every letter must be decodable even if sh2ph lacks it
-  T.letters.forEach(function (l) { if (!SH_SET[l.c]) { SH_SET[l.c] = true; } });
+  var SH_TO_PH = dict();      // Shavian char -> [[phone,...], ...]
+  var SH_SET = dict();
+  for (var ch in T.sh2ph) { SH_TO_PH[ch] = T.sh2ph[ch]; SH_SET[ch] = true; }
+  T.letters.forEach(function (l) {
+    if (!SH_SET[l.c]) { SH_SET[l.c] = true; }
+    if (!SH_TO_PH[l.c]) { SH_TO_PH[l.c] = [[l.arp]]; }
+  });
 
   var NAMER_DOT = T.namerDot;
-  var ABBREV = T.abbrev;
-  var ABBREV_REV = {};
-  Object.keys(ABBREV).forEach(function (w) { ABBREV_REV[ABBREV[w]] = w; });
+  var ABBREV_MAP = new Map();
+  Object.keys(T.abbrev).forEach(function (w) { ABBREV_MAP.set(w, T.abbrev[w]); });
+
+  /* --------------------------------------------------------------- folding */
+  var FOLD_MAP = {
+    "\u00e6": "ae", "\u0153": "oe", "\u00df": "ss", "\u00f8": "o",
+    "\u0142": "l", "\u0111": "d", "\u00f0": "d", "\u00fe": "th",
+    "\u0131": "i", "\u0127": "h"
+  };
+  /** Lowercase + strip diacritics + unify apostrophes, for dictionary lookup. */
+  function foldWord(s) {
+    s = String(s);
+    if (/^[a-z]+$/.test(s)) { return s; }        // fast path: plain ASCII word
+    s = s.toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'");
+    if (!/[\u00c0-\u024f\u1e00-\u1eff]/.test(s)) { return s; }
+    s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      out += hasOwn(FOLD_MAP, c) ? FOLD_MAP[c] : c;
+    }
+    return out;
+  }
 
   /* --------------------------------------------------------------- lexicon */
-  var lexMap = null, varMap = null, revMap = null;
+  var lexMap = null, varMap = null;
 
   function parseLines(text) {
     var out = [], i = 0, n = text.length;
@@ -63,13 +79,20 @@
     return out;
   }
 
+  function countLines(text) {
+    if (!text) { return 0; }
+    var n = 1;
+    for (var i = 0; i < text.length; i++) { if (text.charCodeAt(i) === 10) { n++; } }
+    return n;
+  }
+
   function lexicon() {
     if (lexMap) { return lexMap; }
     lexMap = new Map();
     var lines = parseLines(D.words);
     for (var i = 0; i < lines.length; i++) {
       var s = lines[i], sp = s.indexOf(" ");
-      lexMap.set(s.slice(0, sp), s.slice(sp + 1));
+      if (sp > 0) { lexMap.set(s.slice(0, sp), s.slice(sp + 1)); }
     }
     return lexMap;
   }
@@ -81,6 +104,7 @@
     var lines = parseLines(D.variants);
     for (var i = 0; i < lines.length; i++) {
       var s = lines[i], sp = s.indexOf(" ");
+      if (sp <= 0) { continue; }
       var w = s.slice(0, sp);
       var arr = varMap.get(w);
       if (!arr) { arr = []; varMap.set(w, arr); }
@@ -89,26 +113,55 @@
     return varMap;
   }
 
-  function reverse() {
-    if (revMap) { return revMap; }
-    revMap = new Map();
-    var lines = parseLines(D.reverse);
+  function reverseText() {
+    if (typeof D.reverse === "string") { return D.reverse; }
+    if (typeof window !== "undefined" && typeof window.SHAVIAN_REVERSE === "string") { return window.SHAVIAN_REVERSE; }
+    if (typeof SHAVIAN_REVERSE !== "undefined" && typeof SHAVIAN_REVERSE === "string") { return SHAVIAN_REVERSE; }
+    return null;
+  }
+
+  function reverseKeyCount() {
+    if (D.counts && typeof D.counts.rev === "number") { return D.counts.rev; }
+    var txt = reverseText();
+    return txt ? countLines(txt) : 0;
+  }
+
+  // Reverse lexicon: trie over phone-key characters. Each terminal node holds
+  // the candidate list for that key (sorted by frequency bucket at build time).
+  var revTrie = null, revTrieText = null;
+  function reverseTrie() {
+    var txt = reverseText();
+    if (txt === null) { throw new Error("reverse lexicon not loaded"); }
+    if (revTrie && revTrieText === txt) { return revTrie; }
+    var root = { ch: new Map(), end: null };
+    var lines = parseLines(txt);
     for (var i = 0; i < lines.length; i++) {
       var s = lines[i], sp = s.indexOf(" ");
+      if (sp <= 0) { continue; }
       var key = s.slice(0, sp);
-      var cands = s.slice(sp + 1).split(",");
-      var arr = new Array(cands.length);
-      for (var c = 0; c < cands.length; c++) {
-        var t = cands[c];
+      var rawCands = s.slice(sp + 1).split(",");
+      var arr = new Array(rawCands.length);
+      for (var c = 0; c < rawCands.length; c++) {
+        var t = rawCands[c];
         var b = t.charCodeAt(t.length - 1);
         var bw = b < 58 ? b - 48 : b - 55;       // base36 digit
         arr[c] = { word: t.slice(0, t.length - 1), bucket: bw };
       }
-      revMap.set(key, arr);
+      var node = root;
+      for (var ki = 0; ki < key.length; ki++) {
+        var ch = key[ki];
+        var nx = node.ch.get(ch);
+        if (!nx) { nx = { ch: new Map(), end: null }; node.ch.set(ch, nx); }
+        node = nx;
+      }
+      node.end = arr;
     }
-    return revMap;
+    revTrie = root;
+    revTrieText = txt;
+    return root;
   }
 
+  /* ------------------------------------------------------- common/rank maps */
   // D.common is the 3000-word frequency list, most frequent first; the rank
   // tells a sentence-starting "The" (rank 2) from a sentence-starting "John"
   // (rank 583) when nameAtStart is enabled.
@@ -116,15 +169,15 @@
   var rankMap = null;
   function wordRank(w) {
     if (!rankMap) {
-      rankMap = {};
+      rankMap = new Map();
       if (D.common) {
         var a = D.common.split(" ");
         for (var i = 0; i < a.length; i++) {
-          if (a[i] && rankMap[a[i]] === undefined) { rankMap[a[i]] = i; }
+          if (a[i] && !rankMap.has(a[i])) { rankMap.set(a[i], i); }
         }
       }
     }
-    var r = rankMap[w];
+    var r = rankMap.get(w);
     return r === undefined ? -1 : r;
   }
   function nameLikely(w) {
@@ -152,661 +205,32 @@
     for (var i = 0; i < phones.length; i++) {
       if (phones[i].s === 1) { out += "+"; }
       else if (phones[i].s === 2) { out += "/"; }
-      out += CHAR_BY_PH[phones[i].p];
+      out += CHAR_BY_PH[phones[i].p] || "";
     }
     return out;
   }
 
-  function isVowel(p) { return !!VOWEL[p]; }
-
-  /* ------------------------------------------------------------ IPA output
-   * Stress marks sit at syllable onsets, so a post-vocalic consonant run has
-   * to be split the way English actually syllabifies: C1 . C2V unless the tail
-   * is a legal onset cluster (str-, spr-, skr-, spl-, s+liquid, ...).
-   */
-  // Splitting works on ARPAbet phones, not rendered IPA strings: CH and JH are
-  // one phone each but render as two IPA characters (tʃ / dʒ).
-  var P_LIQUIDS = { L: 1, R: 1, W: 1, Y: 1 };
-  var P_GLIDES = { Y: 1, W: 1 };
-  var P_SONORANT = { M: 1, N: 1, NG: 1, L: 1, R: 1 };
-  var P_OBSTR = { P: 1, T: 1, K: 1, B: 1, D: 1, G: 1, F: 1, V: 1,
-                  TH: 1, DH: 1, SH: 1, ZH: 1, HH: 1, CH: 1, JH: 1 };
-  var P_ONSET3 = { STR: 1, SPR: 1, SKR: 1, SKW: 1, SPL: 1, SKL: 1 };
-
-  /* Which two-consonant sequences may open an English syllable:
-   *   sp st sk sm sn sl sw  (s + a non-sonorant)
-   *   pr tr kr br dr gr fr vr THr SHr   (obstruent + liquid/glide)
-   *   pj bj tw dw kw sw hj
-   */
-  function onset2(first, second) {
-    if (first === "S") { return !P_SONORANT[second]; }
-    if (P_OBSTR[first] && P_LIQUIDS[second]) { return true; }
-    return false;
-  }
-
-  function onsetSplit(pend) {
-    // index at which the next syllable starts (pend = array of phone codes)
-    var n = pend.length;
-    if (n <= 1) { return 0; }
-    if (n >= 3 && P_ONSET3[pend.slice(n - 3).join("")]) { return n - 3; }
-    var last = pend[n - 1], prev = pend[n - 2];
-    if (P_GLIDES[last]) {                         // /pj/, /tw/, /kw/, /sw/ ...
-      if (!P_SONORANT[prev] && !P_LIQUIDS[prev]) { return n - 2; }
-      return n - 1;
-    }
-    if (onset2(prev, last)) { return n - 2; }
-    return n - 1;
-  }
-
-  function isNucleus(phones, i, prevVowel) {
-    var p = phones[i].p, n = phones.length;
-    if (isVowel(p)) { return true; }
-    if (!SYLLABIC[p] || i === 0) { return false; }
-    if (i + 1 < n && isVowel(phones[i + 1].p)) { return false; }  // onset cluster
-    if (!prevVowel) { return true; }                                 // after C
-    return i + 1 === n;                                              // word-final (button)
-  }
-
-  function phonesToIPA(phones) {
-    var out = "", pend = [], i, k;
-    var prevVowel = false;
-    function flushPending(mark) {
-      if (!mark) {
-        for (k = 0; k < pend.length; k++) { out += pend[k].t; }
-        return;
-      }
-      var cut = onsetSplit(pend.map(function (x) { return x.p; }));
-      for (k = 0; k < cut; k++) { out += pend[k].t; }
-      out += mark;
-      for (k = cut; k < pend.length; k++) { out += pend[k].t; }
-    }
-    for (i = 0; i < phones.length; i++) {
-      var ph = phones[i].p, st = phones[i].s || 0;
-      var nucleus = isNucleus(phones, i, prevVowel);
-      if (nucleus) {
-        flushPending(st === 1 ? "ˈ" : (st === 2 ? "ˌ" : ""));
-        pend = [];
-        out += ipaOf(ph, st);
-        prevVowel = true;
-      } else {
-        var txt = ipaOf(ph, st);
-        if (i > 0 && i + 1 === phones.length && SYLLABIC[ph] && isVowel(phones[i - 1].p)) { txt += "̩"; }
-        pend.push({ p: ph, t: txt });
-        prevVowel = false;
-      }
-    }
-    flushPending("");
-    return out;
-  }
-
-  function ipaOf(ph, st) {
-    var base;
-    if (st === 0 && IPA_RED[ph]) { base = IPA_RED[ph]; }
-    else if (st > 0 && IPA_LONG[ph]) { base = IPA[ph] + "ː"; }
-    else { base = IPA[ph]; }
-    return base;
-  }
-
-  /* --------------------------------------------------- phones -> Shavian
-   * US mode : General American, rhotic  (ER -> Array 𐑼, final r kept)
-   * UK mode : Received Pronunciation, non-rhotic — a vowel + r is written
-   *           with the matching ligature (Are/Or/Air/Ear/Ian) and a plain
-   *           r is dropped, which is exactly what those letters are for.
-   */
-  var LIG = {}, RHOTIC_LIG = null;
-  (function () {
-    // IY + r is the NEAR lexical set in RP (here, near, year) and uses Ear;
-    // the Ian ligature is reserved for /i.\u0259/ without an r.
-    var lig = {}, rhot = { AA: "Are", AO: "Or", EH: "Air", ER: "Err", IH: "Ear", IY: "Ear" };
-    for (var i = 0; i < T.letters.length; i++) {
-      var l = T.letters[i];
-      if (l.k === "ligature") { lig[l.n] = l.c; }
-    }
-    LIG = lig;
-    RHOTIC_LIG = rhot;
-  })();
-
-  function phonesToShavian(phones, mode) {
-    var uk = mode === "uk";
-    var map = uk ? PH2SH_UK : PH2SH_US;
-    var out = "", i;
-    for (i = 0; i < phones.length; i++) {
-      var p = phones[i].p, st = phones[i].s || 0;
-      var next = i + 1 < phones.length ? phones[i + 1] : null;
-      var after = i + 2 < phones.length ? phones[i + 2] : null;
-
-      if (uk) {
-        // vowel + r -> the matching ligature; when a vowel follows (very,
-        // idea) the r is a linking r and is written explicitly
-        var lig = RHOTIC_LIG[p];
-        if (lig && next && next.p === "R") {
-          out += LIG[lig];
-          if (after && isVowel(after.p)) { out += map.R; }
-          i++; continue;
-        }
-        // a bare r in RP is silent unless it links two vowels
-        if (p === "R" && i > 0 && isVowel(phones[i - 1].p) && !(next && isVowel(next.p))) {
-          continue;
-        }
-        if (p === "ER" || p === "AXR") { out += (st === 0 || p === "AXR") ? map.AX : LIG.Err; continue; }
-      }
-      // Y + UW is written with the single ligature Yew
-      if (p === "Y" && next && next.p === "UW") { out += LIG.Yew; i++; continue; }
-      if (p === "AH" && st === 0) { out += map.AX; continue; }   // schwa -> Ado
-      var c = map[p];
-      if (c) { out += c; }
-    }
-    return out;
-  }
-
-  /* --------------------------------------------------- phones -> Shavian */
-  /* -------------------------------------------------------- letter -> sound
-   * Fallback letter-to-sound rules for words that are not in CMUdict
-   * (names, new words, foreign words).  Context codes follow the classic
-   * NRL scheme:  # vowels+  : consonants*  ^ one consonant  . voiced
-   * + front vowel/ending  % suffix  ' ' word edge.
-   */
-  var LTS_RULES = [
-    [" ", "tion", " ", ["SH", "AH0", "N"]],
-    [" ", "sion", " ", ["ZH", "AH0", "N"]],
-    [" ", "sion", "%", ["ZH", "AH0", "N"]],
-    ["#", "ough", "t", ["AO1"]],
-    ["#", "ough", " ", ["OW1"]],
-    ["#", "augh", "t", ["AO1"]],
-    ["#", "augh", " ", ["AO1"]],
-    ["#", "eigh", " ", ["EY1"]],
-    [" ", "tion", "$", ["SH", "AH0", "N"]],
-    [" ", "ough", "$", ["AH0", "F"]],
-    ["^", "ture", " ", ["CH", "ER0"]],
-    [" ", "ture", " ", ["CH", "ER0"]],
-    ["#", "sure", " ", ["ZH", "ER0"]],
-    [" ", "sure", " ", ["ZH", "ER0"]],
-    [" ", "ology", " ", ["AA1", "L", "AH0", "JH", "IY0"]],
-    [" ", "ology", "$", ["AA1", "L", "AH0", "JH", "IY0"]],
-    [" ", "ia", " ", ["IY1", "AH0"]],
-    [" ", "io", " ", ["AY1", "OW0"]],
-    [" ", "iu", " ", ["IY1", "UW0"]],
-    [":", "ia", " ", ["AH0"]],
-    [":", "io", " ", ["AH0"]],
-    [" ", "eous", " ", ["IY1", "AH0", "S"]],
-    [" ", "cial", " ", ["SH", "AH0", "L"]],
-    [" ", "tia", " ", ["SH", "AH0"]],
-    [" ", "tio", " ", ["SH", "OW0"]],
-    [" ", "ci", " ", ["S", "IY1"]],
-    [" ", "ce", " ", ["S"]],
-    [".", "e", "%", ["AH0"]],
-    ["^", "e", " ", ["IY1"]],
-    ["#", "e", " ", ["IY1"]],
-    [" ", "e", " ", ["IY0"]],
-    [" ", "tion", "%", ["SH", "AH0", "N"]],
-    ["#", "o", " ", ["OW1"]],
-    ["#", "a", " ", ["EY1"]],
-    ["#", "er", " ", ["ER0"]],
-    [":", "er", "%", ["ER0"]],
-    [" ", "er", " ", ["ER0"]],
-    ["#", "es", " ", ["IH0", "Z"]],
-    ["^", "e", "#", ["EH1"]],
-    ["^", "e", "$", ["IY1"]],
-    ["#", "i", " ", ["AY1"]],
-    ["#", "i", "$", ["AY1"]],
-    ["#", "o", "$", ["OW1"]],
-    ["#", "u", "$", ["UW1"]],
-    ["#", "e", "$", ["IY1"]],
-    ["#", "a", "$", ["EY1"]],
-    ["^", "i", "#", ["IH1"]],
-    ["^", "u", "#", ["AH1"]],
-    ["^", "a", "#", ["AE1"]],
-    ["^", "o", "#", ["AA1"]],
-    [" ", "tch", " ", ["CH"]],
-    [" ", "sch", " ", ["S", "K"]],
-    [":", "ch", " ", ["CH"]],
-    ["^", "ch", " ", ["K"]],
-    [":", "ch", "%", ["K"]],
-    [":", "ch", "#", ["CH"]],
-    ["#", "s", " ", ["Z"]],
-    ["#", "s", "%", ["Z"]],
-    ["^", "s", " ", ["S"]],
-    [" ", "sh", " ", ["SH"]],
-    [" ", "th", " ", ["TH"]],
-    [":", "th", " ", ["TH"]],
-    ["#", "th", "%", ["DH"]],
-    ["^", "th", " ", ["TH"]],
-    [":", "th", "%", ["TH"]],
-    [":", "dge", " ", ["JH"]],
-    [":", "age", " ", ["IH0", "JH"]],
-    [":", "ph", " ", ["F"]],
-    ["#", "ph", " ", ["F"]],
-    [":", "wh", " ", ["W"]],
-    [" ", "wh", " ", ["W"]],
-    ["#", "gn", " ", ["N"]],
-    ["#", "kn", " ", ["N"]],
-    ["#", "pn", " ", ["N"]],
-    ["#", "ps", " ", ["S"]],
-    ["#", "wr", " ", ["R"]],
-    ["#", "mb", " ", ["M"]],
-    ["#", "mn", " ", ["M"]],
-    ["#", "rh", " ", ["R"]],
-    [":", "le", " ", ["AH0", "L"]],
-    ["#", "le", "$", ["AH0", "L"]],
-    ["#", "les", "$", ["AH0", "L", "Z"]],
-    ["#", "le", "%", ["AH0", "L"]],
-    ["#", "ll", " ", ["L"]],
-    ["#", "ss", " ", ["S"]],
-    ["#", "ff", " ", ["F"]],
-    ["#", "tt", " ", ["T"]],
-    ["#", "pp", " ", ["P"]],
-    ["#", "dd", " ", ["D"]],
-    ["#", "nn", " ", ["N"]],
-    ["#", "mm", " ", ["M"]],
-    ["#", "rr", " ", ["R"]],
-    ["#", "bb", " ", ["B"]],
-    ["#", "gg", " ", ["G"]],
-    ["#", "ck", " ", ["K"]],
-    [":", "ce", " ", ["S"]],
-    [":", "ge", " ", ["JH"]],
-    [" ", "ea", "r", ["IY1"]],
-    [" ", "ea", " ", ["IY1"]],
-    [" ", "ai", " ", ["EY1"]],
-    [" ", "ay", " ", ["EY1"]],
-    [" ", "oa", " ", ["OW1"]],
-    [" ", "oe", " ", ["OW1"]],
-    [" ", "oo", " ", ["UW1"]],
-    [" ", "ou", " ", ["AW1"]],
-    [" ", "ow", " ", ["AW1"]],
-    [" ", "oi", " ", ["OY1"]],
-    [" ", "oy", " ", ["OY1"]],
-    [" ", "au", " ", ["AO1"]],
-    [" ", "aw", " ", ["AO1"]],
-    [" ", "ie", " ", ["IY1"]],
-    [" ", "ei", " ", ["EY1"]],
-    [" ", "ue", " ", ["UW1"]],
-    [" ", "ui", " ", ["UW1"]],
-    [" ", "eu", " ", ["Y", "UW1"]],
-    [" ", "ew", " ", ["UW1"]],
-    [" ", "ey", " ", ["IY1"]],
-    [" ", "ar", " ", ["AA1", "R"]],
-    [" ", "or", " ", ["AO1", "R"]],
-    [" ", "ir", " ", ["ER1"]],
-    [" ", "ur", " ", ["ER1"]],
-    [":", "ar", "$", ["EH1", "R"]],
-    [":", "or", "$", ["AO1", "R"]],
-    [":", "er", "$", ["ER0"]],
-    [":", "ir", "$", ["ER1"]],
-    [":", "ur", "$", ["ER1"]],
-    [" ", "ng", " ", ["NG"]],
-    [":", "ng", "$", ["NG"]],
-    [":", "nk", " ", ["NG", "K"]],
-    [" ", "qu", " ", ["K", "W"]],
-    [" ", "x", " ", ["K", "S"]],
-    [" ", "h", " ", ["HH"]],
-    [" ", "f", " ", ["F"]],
-    [" ", "v", " ", ["V"]],
-    [" ", "z", " ", ["Z"]],
-    [" ", "j", " ", ["JH"]],
-    [" ", "g", " ", ["G"]],
-    [" ", "b", " ", ["B"]],
-    [" ", "d", " ", ["D"]],
-    [" ", "p", " ", ["P"]],
-    [" ", "t", " ", ["T"]],
-    [" ", "k", " ", ["K"]],
-    [" ", "c", " ", ["K"]],
-    [" ", "m", " ", ["M"]],
-    [" ", "n", " ", ["N"]],
-    [" ", "l", " ", ["L"]],
-    [" ", "r", " ", ["R"]],
-    [" ", "s", " ", ["S"]],
-    [" ", "w", " ", ["W"]],
-    [" ", "y", " ", ["Y"]],
-    [" ", "a", " ", ["AE1"]],
-    [" ", "e", " ", ["EH1"]],
-    [" ", "i", " ", ["IH1"]],
-    [" ", "o", " ", ["AA1"]],
-    [" ", "u", " ", ["AH1"]],
-    ["^", "a", " ", ["EY1"]],
-    ["^", "i", " ", ["AY1"]],
-    ["^", "o", " ", ["OW1"]],
-    ["^", "u", " ", ["AW1"]],
-    [" ", "h", "$", ["HH"]],
-    ["^", "y", " ", ["Y"]],
-    [" ", "y", "$", ["IY0"]],
-    ["#", "y", "$", ["AY1"]],
-    [" ", "x", "%", ["K", "S"]],
-    [":", "s", "%", ["Z"]],
-    [":", "g", "e", ["JH"]],
-    [" ", "ed", "$", ["D"]],
-    [":", "ed", "$", ["T"]],
-    [":", "ed", "#", ["D"]],
-    [":", "es", "$", ["Z"]],
-    [":", "es", "#", ["Z"]],
-    [":", "e", "$", ["IY0"]],
-    [" ", "s", "$", ["Z"]],
-    [" ", "s", "#", ["Z"]],
-    [":", "s", "#", ["S"]],
-    [" ", "ally", " ", ["AH0", "L", "IY0"]],
-    [" ", "ly", " ", ["L", "IY0"]],
-    [":", "ing", " ", ["IH0", "NG"]],
-    [":", "ing", "$", ["IH0", "NG"]],
-    [":", "ion", " ", ["AH0", "N"]],
-    [":", "ious", " ", ["IY0", "AH0", "S"]],
-    [" ", "ious", " ", ["IY0", "AH0", "S"]],
-    [" ", "eous", " ", ["IY0", "AH0", "S"]],
-    [" ", "uous", " ", ["UW0", "AH0", "S"]],
-    [" ", "ance", " ", ["AH0", "N", "S"]],
-    [" ", "ence", " ", ["AH0", "N", "S"]],
-    [":", "ance", " ", ["AH0", "N", "S"]],
-    [":", "ence", " ", ["AH0", "N", "S"]],
-    [" ", "able", " ", ["EY0", "B", "AH0", "L"]],
-    [" ", "ible", " ", ["AH0", "B", "AH0", "L"]],
-    [" ", "ment", " ", ["M", "AH0", "N", "T"]],
-    [":", "ment", " ", ["M", "AH0", "N", "T"]],
-    [" ", "ness", " ", ["N", "AH0", "S"]],
-    [":", "ness", " ", ["N", "AH0", "S"]],
-    [" ", "ful", " ", ["F", "AH0", "L"]],
-    [":", "ful", " ", ["F", "AH0", "L"]],
-    [" ", "less", " ", ["L", "AH0", "S"]],
-    [":", "less", " ", ["L", "AH0", "S"]],
-    [" ", "ous", " ", ["AH0", "S"]],
-    [":", "ous", " ", ["AH0", "S"]],
-    [" ", "ity", " ", ["IH0", "T", "IY0"]],
-    [":", "ity", " ", ["IH0", "T", "IY0"]],
-    [" ", "ive", " ", ["IH0", "V"]],
-    [":", "ive", " ", ["IH0", "V"]],
-    [" ", "ure", " ", ["Y", "UH1", "R"]],
-    [":", "ure", " ", ["Y", "UH1", "R"]],
-    [" ", "ate", " ", ["EY1", "T"]],
-    [" ", "ise", " ", ["AY1", "Z"]],
-    [" ", "ize", " ", ["AY1", "Z"]],
-    [" ", "ise", "%", ["AY0", "Z"]],
-    [" ", "ize", "%", ["AY0", "Z"]],
-    [" ", "ism", " ", ["IH1", "Z", "AH0", "M"]],
-    [" ", "ist", " ", ["IH0", "S", "T"]],
-    [" ", "ify", " ", ["IH0", "F", "AY2"]],
-    [" ", "ate", "$", ["EY1", "T"]],
-    [" ", "age", "$", ["IH0", "JH"]],
-    [" ", "able", "$", ["EY0", "B", "AH0", "L"]],
-    [" ", "ible", "$", ["AH0", "B", "AH0", "L"]],
-    [" ", "acy", " ", ["AE0", "S", "IY0"]],
-    [":", "acy", " ", ["AE0", "S", "IY0"]],
-    [" ", "ograph", " ", ["AA1", "G", "R", "AE2", "F"]],
-    [" ", "phone", " ", ["F", "OW1", "N"]],
-    [" ", "tial", " ", ["SH", "AH0", "L"]],
-    [" ", "ant", " ", ["AH0", "N", "T"]],
-    [" ", "ent", " ", ["AH0", "N", "T"]],
-    [":", "ant", " ", ["AH0", "N", "T"]],
-    [":", "ent", " ", ["AH0", "N", "T"]],
-    [":", "ism", " ", ["IH1", "Z", "AH0", "M"]],
-    [":", "ist", " ", ["IH0", "S", "T"]],
-    [":", "ify", " ", ["IH0", "F", "AY2"]],
-    [":", "ize", " ", ["AY1", "Z"]],
-    [":", "ate", " ", ["EY1", "T"]],
-    [":", "ise", " ", ["AY1", "Z"]],
-    [":", "ily", " ", ["AH0", "L", "IY0"]],
-    [":", "ology", " ", ["AA1", "L", "AH0", "JH", "IY0"]],
-    [":", "ology", "$", ["AA1", "L", "AH0", "JH", "IY0"]],
-    [" ", "ch", " ", ["CH"]],
-    [" ", "ph", " ", ["F"]],
-    [" ", "ck", " ", ["K"]],
-    [" ", "gh", " ", ["G"]],
-    [":", "gh", " ", ["G"]],
-    [" ", "kn", " ", ["N"]],
-    [" ", "wr", " ", ["R"]],
-    [" ", "mb", " ", ["M"]],
-    [" ", "ae", " ", ["EY1"]],
-    [" ", "aa", " ", ["AA1"]],
-    [" ", "ee", " ", ["IY1"]],
-    [" ", "ao", " ", ["AW1"]],
-    [" ", "ai", "$", ["EY1"]],
-    [" ", "ay", "$", ["EY1"]],
-    [" ", "ea", "$", ["IY1"]],
-    [" ", "ee", "$", ["IY1"]],
-    [" ", "oo", "$", ["UW1"]],
-    [" ", "ou", "$", ["AW1"]],
-    [" ", "ow", "$", ["OW1"]],
-    [" ", "oa", "$", ["OW1"]],
-    [" ", "ue", "$", ["UW1"]],
-    [" ", "ie", "$", ["IY1"]],
-    [" ", "ei", "$", ["EY1"]],
-    [" ", "ar", "$", ["AA1", "R"]],
-    [" ", "or", "$", ["AO1", "R"]],
-    [" ", "er", "$", ["ER0"]],
-    [" ", "el", "$", ["AH0", "L"]],
-    [" ", "al", "$", ["AH0", "L"]],
-    [" ", "le", " ", ["AH0", "L"]],
-    [":", "le", "$", ["AH0", "L"]],
-    [":", "es", "$", ["IH0", "Z"]],
-    [":", "es", "%", ["IH0", "Z"]],
-    [" ", "s", "%", ["S"]],
-    [" ", "s", "$", ["S"]],
-    [" ", "e", "%", ["AH0"]],
-    [" ", "e", "$", ["IY0"]],
-    [" ", "y", " ", ["IY0"]],
-    [":", "y", "$", ["IY0"]],
-    [" ", "n", "#", ["NG"]],
-    [":", "n", "#", ["NG"]],
-    [":", "l", "#", ["L"]],
-    [":", "m", "#", ["M"]],
-    [":", "r", "#", ["R"]],
-    [":", "b", "#", ["B"]],
-    [":", "d", "#", ["D"]],
-    [":", "g", "#", ["G"]],
-    [":", "p", "#", ["P"]],
-    [":", "t", "#", ["T"]],
-    [":", "k", "#", ["K"]],
-    [":", "f", "#", ["F"]],
-    [":", "v", "#", ["V"]],
-    [":", "c", "#", ["K"]],
-    [":", "x", "#", ["K", "S"]],
-    [":", "h", "#", ["HH"]],
-    [":", "j", "#", ["JH"]],
-    [":", "w", "#", ["W"]],
-    [":", "z", "#", ["Z"]],
-    ["#", "a", "%", ["AH0"]],
-    ["#", "e", "%", ["AH0"]],
-    ["#", "i", "%", ["AH0"]],
-    ["#", "o", "%", ["AH0"]],
-    ["#", "u", "%", ["AH0"]],
-    ["#", "u", " ", ["AW1"]],
-    [" ", "a", "%", ["EY0"]],
-    [" ", "e", "%", ["IY0"]],
-    [" ", "i", "%", ["AH0"]],
-    [" ", "o", "%", ["OW0"]],
-    [" ", "u", "%", ["AH0"]],
-    ["^", "a", "%", ["AH0"]],
-    ["^", "e", "%", ["AH0"]],
-    ["^", "i", "%", ["AH0"]],
-    ["^", "o", "%", ["AH0"]],
-    ["^", "u", "%", ["AH0"]],
-    ["^", "a", "$", ["EY1"]],
-    ["^", "i", "$", ["AY1"]],
-    ["^", "o", "$", ["OW1"]],
-    ["^", "u", "$", ["UW1"]],
-    ["^", "a", " ", ["AE1"]],
-    ["^", "e", " ", ["EH1"]],
-    ["^", "i", " ", ["IH1"]],
-    ["^", "o", " ", ["AA1"]],
-    ["^", "u", " ", ["AH1"]],
-    ["#", "oo", "$", ["UW1"]],
-    ["#", "ee", "$", ["IY1"]],
-    ["#", "ea", "$", ["IY1"]],
-    ["#", "ai", "$", ["EY1"]],
-    ["#", "ou", "$", ["AW1"]],
-    ["#", "oa", "$", ["OW1"]],
-    [" ", "ie", "$", ["AY1"]],
-    [" ", "ui", "$", ["UW1"]],
-    [" ", "au", "$", ["AO1"]],
-    [" ", "aw", "$", ["AO1"]],
-    [" ", "oi", "$", ["OY1"]],
-    [" ", "oy", "$", ["OY1"]],
-    [":", "ar", " ", ["AA1", "R"]],
-    [":", "or", " ", ["AO1", "R"]],
-    [":", "er", " ", ["ER0"]],
-    [":", "ir", " ", ["ER1"]],
-    [":", "ur", " ", ["ER1"]],
-    [":", "y", " ", ["Y"]],
-    ["#", "e", "%", ["IY0"]],
-    ["#", "i", "%", ["AY0"]],
-    ["#", "o", "%", ["OW0"]],
-    [":", "i", "$", ["AY0"]],
-    [":", "o", "$", ["OW0"]],
-    [":", "u", "$", ["UW1"]],
-    [":", "a", "$", ["EY1"]],
-    [":", "o", "$", ["OW1"]],
-    [":", "i", " ", ["AY1"]],
-    [":", "u", " ", ["AW1"]],
-    [" ", "h", "%", ["HH"]],
-    [":", "h", "%", ["HH"]],
-    [":", "ck", "$", ["K"]],
-    [":", "ch", "$", ["CH"]],
-    [":", "sh", "$", ["SH"]],
-    [":", "th", "$", ["TH"]],
-    [" ", "a", "$", ["EY1"]],
-    [" ", "i", "$", ["AY1"]],
-    [" ", "o", "$", ["OW1"]],
-    [" ", "u", "$", ["UW1"]],
-    [" ", "e", "$", ["IY1"]],
-    [" ", "a", " ", ["EY1"]],
-    [" ", "i", " ", ["AY1"]],
-    [" ", "o", " ", ["OW1"]],
-    [" ", "u", " ", ["AW1"]],
-    [":", "a", " ", ["EY1"]],
-    [":", "o", " ", ["OW1"]],
-    [":", "e", " ", ["IY1"]],
-    [":", "a", "%", ["EY1"]],
-    [":", "i", "%", ["AY1"]],
-    [":", "o", "%", ["OW1"]],
-    [":", "u", "%", ["AW1"]],
-    [":", "e", "%", ["IY0"]],
-    [":", "ck", " ", ["K"]],
-    [":", "sh", " ", ["SH"]],
-    [":", "kn", " ", ["N"]],
-    [":", "wr", " ", ["R"]],
-    [":", "mb", " ", ["M"]],
-    [":", "gn", " ", ["N"]],
-    [":", "pn", " ", ["N"]],
-    [":", "ps", " ", ["S"]],
-    [":", "nk", "$", ["NG", "K"]],
-    [":", "qu", "$", ["K", "W"]],
-    [":", "tch", "$", ["CH"]],
-    [":", "dge", "$", ["JH"]],
-    [":", "x", "$", ["K", "S"]],
-    [":", "se", "$", ["S"]],
-    [":", "ss", "$", ["S"]],
-    [":", "ll", "$", ["L"]],
-    [":", "tt", "$", ["T"]],
-    [":", "dd", "$", ["D"]],
-    [":", "ff", "$", ["F"]],
-    [":", "pp", "$", ["P"]],
-    [":", "mm", "$", ["M"]],
-    [":", "nn", "$", ["N"]],
-    [":", "rr", "$", ["R"]],
-    [":", "gg", "$", ["G"]],
-    [":", "bb", "$", ["B"]],
-    [":", "c", "$", ["K"]],
-    [":", "q", "$", ["K"]],
-    [":", "z", "$", ["Z"]],
-    [":", "j", "$", ["JH"]],
-    [":", "v", "$", ["V"]],
-    [":", "w", "$", ["W"]],
-    [":", "h", "$", ["HH"]],
-    [":", "t", "$", ["T"]],
-    [":", "p", "$", ["P"]],
-    [":", "k", "$", ["K"]],
-    [":", "b", "$", ["B"]],
-    [":", "d", "$", ["D"]],
-    [":", "m", "$", ["M"]],
-    [":", "n", "$", ["N"]],
-    [":", "l", "$", ["L"]],
-    [":", "r", "$", ["R"]],
-    [":", "s", "$", ["S"]],
-    ["^", "y", "$", ["AY1"]],
-    [" ", "y", "$", ["IY0"]]
-  ];
-
-  function isVowelLetter(c) { return "aeiouy".indexOf(c) >= 0; }
-  function isConsLetter(c) { return /[bcdfghjklmnpqrstvwxz]/.test(c); }
-  function isVoiced(c) { return /[bdvgjlmnrwz]/.test(c); }
-  function isFront(c) { return /[eiy]/.test(c); }
-
-  function matchLeft(ctx, left) {
-    // ctx is a pattern over the already-consumed letters
-    if (ctx === " ") { return left.length === 0; }
-    if (ctx === "#") { for (var i = 0; i < left.length; i++) { if (!isVowelLetter(left[i])) { return false; } } return left.length > 0; }
-    if (ctx === ":") { return true; }
-    if (ctx === "^") { return left.length > 0 && isConsLetter(left[left.length - 1]); }
-    if (ctx === ".") { return left.length > 0 && isVoiced(left[left.length - 1]); }
-    if (ctx === "+") { return left.length > 0 ? isFront(left[left.length - 1]) : true; }
-    if (ctx === "%") {
-      var tail = left.slice(-3);
-      return /(^|[^a-z])(e|es|ed|er|ing|ely|ies|y)$/.test(tail) || /(es|ed|er|ing|ely|ies)$/.test(tail);
-    }
-    return false;
-  }
-
-  function matchRight(ctx, right) {
-    if (ctx === " " || ctx === "$") { return right.length === 0; }
-    if (ctx === "#") { for (var i = 0; i < right.length; i++) { if (!isVowelLetter(right[i])) { return false; } } return right.length > 0; }
-    if (ctx === ":") { return true; }
-    if (ctx === "^") { return right.length > 0 && isConsLetter(right[0]); }
-    if (ctx === ".") { return right.length > 0 && isVoiced(right[0]); }
-    if (ctx === "+") { return right.length > 0 ? isFront(right[0]) : false; }
-    if (ctx === "%") {
-      return /^(e|es|ed|er|ing|ely|ies|y)/.test(right);
-    }
-    // literal next letters, e.g. "ough" + "t" ("thought", "bought")
-    return right.length > 0 && right.indexOf(ctx) === 0;
-  }
-
-  // letters with no matching rule get their most typical value; far better
-  // than collapsing everything onto one consonant
-  var LTS_CONS_DEFAULT = {
-    b: "B", c: "K", d: "D", f: "F", g: "G", h: "HH", j: "JH", k: "K",
-    l: "L", m: "M", n: "N", p: "P", q: "K", r: "R", s: "S", t: "T",
-    v: "V", w: "W", y: "Y", z: "Z"
-  };
-
-  // LTS table phones carry an optional trailing stress digit ("AH0")
-  function pushLtsPhone(phones, phStr) {
-    var sm = /(\d)$/.exec(phStr);
-    phones.push({ p: sm ? phStr.slice(0, -1) : phStr, s: sm ? parseInt(sm[1], 10) : 0 });
-  }
-
-  function lts(word) {
-    var w = word.toLowerCase().replace(/[^a-z']/g, "");
-    if (!w) { return null; }
-    var phones = [], i = 0, guard = 0;
-    while (i < w.length && guard++ < 400) {
-      var left = w.slice(0, i), right = w.slice(i);
-      var matched = null;
-      for (var r = 0; r < LTS_RULES.length; r++) {
-        var rule = LTS_RULES[r];
-        if (right.indexOf(rule[1]) === 0 && matchLeft(rule[0], left) && matchRight(rule[2], right.slice(rule[1].length))) {
-          matched = rule;
-          break;
-        }
-      }
-      if (matched) {
-        for (var q = 0; q < matched[3].length; q++) {
-          pushLtsPhone(phones, matched[3][q]);
-        }
-        i += matched[1].length;
-      } else {
-        var ch = w[i];
-        if ("a e i o u y".indexOf(ch) >= 0) {
-          phones.push({ p: "AH", s: 0 });
-        } else if (ch === "x") {
-          phones.push({ p: "K", s: 0 }, { p: "S", s: 0 });
-        } else if (LTS_CONS_DEFAULT[ch]) {
-          phones.push({ p: LTS_CONS_DEFAULT[ch], s: 0 });
-        }
-        i += 1;
-      }
-    }
-    return phones;
-  }
+  var P = (typeof window !== "undefined" && window.SHAVIAN_PHONETICS) || window.SHAVIAN_PHONETICS;
+  var G2P = window.SHAVIAN_G2P;
+  var NUM = window.SHAVIAN_NUMBERS;
+  if (!P || !G2P || !NUM) { throw new Error("phonetics / g2p / numbers not loaded"); }
+  G2P.configure(foldWord, P.isVowel);
+  var phonesToShavian = P.phonesToShavian;
+  var phonesToIPA = P.phonesToIPA;
+  var ukTokens = P.ukTokens;
+  var lts = G2P.lts;
+  var intToWordsStr = NUM.intToWordsStr;
+  var intToWords = NUM.intToWords;
+  var ordinalWord = NUM.ordinalWord;
+  var numberTokenToWords = NUM.numberTokenToWords;
+  var numToWordsSafe = NUM.numToWordsSafe;
 
   /* ------------------------------------------------------------- lookup */
+  var decodedCache = new Map();
   function lookup(wordRaw) {
-    var word = wordRaw.toLowerCase().replace(/[’‘]/g, "'");
+    var word = foldWord(wordRaw);
+    var cached = decodedCache.get(word);
+    if (cached !== undefined) { return cached; }
     var lex = lexicon();
     var enc = lex.get(word);
     if (enc === undefined) {
@@ -817,7 +241,7 @@
       var noHy = word.replace(/-/g, "");
       if (lex.has(noHy)) { enc = lex.get(noHy); word = noHy; }
     }
-    if (enc === undefined) { return null; }
+    if (enc === undefined) { decodedCache.set(word, null); return null; }
     var res = { phones: decodeEnc(enc), variants: [] };
     var vm = variants();
     var extra = vm.get(word);
@@ -827,8 +251,8 @@
         if (encodePhones(dec) !== encodePhones(res.phones)) { res.variants.push(dec); }
       }
     }
-    res.enc = encodePhones(res.phones);
-    res.variantEncs = res.variants.map(encodePhones);
+    if (decodedCache.size > 6000) { decodedCache.clear(); }
+    decodedCache.set(word, res);
     return res;
   }
 
@@ -841,58 +265,9 @@
     return { phones: r.phones, variants: r.variants, chosen: 0 };
   }
 
-  /* ---------------------------------------------------------- number words */
-  var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
-    "eighteen", "nineteen"];
-  var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-  var ORD = { "1": "first", "2": "second", "3": "third", "5": "fifth", "8": "eighth", "9": "ninth", "12": "twelfth" };
-
-  function intToWords(n) {
-    if (n < 20) { return ONES[n]; }
-    if (n < 100) { return TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : ""); }
-    if (n < 1000) { return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + intToWords(n % 100) : ""); }
-    var scales = [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]], parts = [];
-    for (var i = 0; i < scales.length; i++) {
-      var f = scales[i][0];
-      if (n >= f) {
-        parts.push(intToWords(Math.floor(n / f)) + " " + scales[i][1]);
-        n %= f;
-      }
-    }
-    if (n > 0) { parts.push(intToWords(n)); }
-    return parts.join(" ");
-  }
-
-  function ordinalWord(n) {
-    var w = intToWords(n), parts = w.split(" ");
-    var last = parts[parts.length - 1];
-    var hy = last.split("-");
-    var tail = hy[hy.length - 1];
-    if (ORD[tail] && tail !== "second") { tail = ORD[tail]; }
-    else if (tail === "one") { tail = "first"; }
-    else if (tail.endsWith("y")) { tail = tail.slice(0, -1) + "ieth"; }
-    else { tail = tail + "th"; }
-    hy[hy.length - 1] = tail;
-    return parts.join(" ") + " " + hy.join("-");
-  }
-
-  function numberToWords(tok) {
-    var m = /^(\d+)(?:st|nd|rd|th)?$/.exec(tok);
-    if (!m) { return null; }
-    var suffix = /[a-z]$/.test(tok) ? tok.slice(-2) : "";
-    var n = parseInt(m[1], 10);
-    if (suffix === "st" || suffix === "nd" || suffix === "rd" || suffix === "th") { return ordinalWord(n); }
-    return intToWords(n);
-  }
-
-  /* ------------------------------------------- letter names (RP, BBC, CEO)
-   * Words absent from CMUdict that are written entirely in capitals are
-   * initialisms and are pronounced by spelling the letters out, the way every
-   * dictionary reader handles "RP", "ATM" or an unknown ticker symbol. This is
-   * a determinate pronunciation, not an LTS guess, so it never raises the OOV
-   * flag. Names match the single-letter entries of CMUdict (US: Z = /ziː/).
-   */
+  /* ------------------------------------------------------- number words */
+  // number naming lives in web/numbers.js; currency/percent wrappers below
+  /* ------------------------------------------- letter names (RP, BBC, CEO) */
   var LETTER_NAMES = {
     a: [{ p: "EY", s: 1 }],
     b: [{ p: "B", s: 0 }, { p: "IY", s: 1 }],
@@ -923,14 +298,27 @@
     z: [{ p: "Z", s: 0 }, { p: "IY", s: 1 }]
   };
 
-  function isInitialism(piece) {
-    return /^[A-Z]+$/.test(piece);
+  function letterName(letter, mode) {
+    if (mode === "uk" && letter === "z") {
+      return [{ p: "Z", s: 0 }, { p: "EH", s: 1 }, { p: "D", s: 0 }];
+    }
+    return LETTER_NAMES[letter] || null;
   }
 
-  function spellOut(piece) {
+  // All-caps tokens that are read as words rather than spelled out.
+  var ACRONYM_WORDS = new Set(["NASA", "NATO", "AIDS", "LASER", "RADAR", "SCUBA", "COVID", "ASCII", "JSON", "GIF", "SWAT", "FIFA", "UEFA"]);
+
+  /** True when `piece` should be pronounced letter by letter. */
+  function isInitialism(piece) {
+    if (!/^[A-Z]+$/.test(piece)) { return false; }
+    if (piece.length < 2 || piece.length > 4) { return false; }
+    return !ACRONYM_WORDS.has(piece);
+  }
+
+  function spellOut(piece, mode) {
     var letters = piece.toLowerCase().split(""), out = [], n = letters.length;
     for (var i = 0; i < n; i++) {
-      var name = LETTER_NAMES[letters[i]];
+      var name = letterName(letters[i], mode);
       if (!name) { return null; }
       // stress pattern of a string of letter names: secondary ... primary,
       // matching CMUdict entries like bbc = B IY2 B IY0 S IY1
@@ -947,158 +335,271 @@
     return out;
   }
 
-  /* ------------------------------------------------- English -> Shavian */
-  var TOKEN_RE = /([A-Za-zÀ-ɏ]+(?:['’-][A-Za-zÀ-ɏ]+)*)|(\d+(?:[.,:]\d+)*)|(\s+)|([^\s])/g;
+  /* ------------------------------------------------------- tokenisation */
+  var TOKEN_SRC = [
+    "((?:[A-Za-z]\\.){2,})",                                                        // 1 dotted initialism U.S.
+    "(['\\u2019](?:em|cause|til|tis|twas|twere|n['\\u2019]?))",                     // 2 leading-apostrophe contraction
+    "([A-Za-z" + "\\u00C0-\\u024F\\u0250-\\u02AF\\u0300-\\u036F" + "]+(?:['\\u2019-][A-Za-z\\u00C0-\\u024F\\u0250-\\u02AF\\u0300-\\u036F]+)*)", // 3 word
+    "(\\d+(?:[.,:\\/]\\d+)*)(st|nd|rd|th)?",                                        // 4 number, 5 ordinal suffix
+    "(\\s+)",                                                                        // 6 whitespace
+    "([^\\s])"                                                                       // 7 single char
+  ].join("|");
+  var TOKEN_RE = new RegExp(TOKEN_SRC, "g");
 
+  var PRONOUN_I_RE = /^i(?:'m|'ll|'ve|'d)?$/;
+  var SENTENCE_END_RE = /[.!?;:\u2014\u2013]/;
+
+  var CURRENCIES = {
+    "$": { one: "dollar", many: "dollars", cent: "cent", cents: "cents" },
+    "\u00a3": { one: "pound", many: "pounds", cent: "penny", cents: "pence" },
+    "\u20ac": { one: "euro", many: "euros", cent: "cent", cents: "cents" },
+    "\u00a5": { one: "yen", many: "yen", cent: "yen", cents: "yen" }
+  };
+
+  function isOneValue(intDigits) {
+    var t = String(intDigits).replace(/^0+/, "");
+    return t === "1";
+  }
+
+  function convertSpokenToShavian(spoken, mode) {
+    var parts = spoken.split(/(\s+|-)/);
+    var built = "", ipaParts = [];
+    for (var i = 0; i < parts.length; i++) {
+      var pt = parts[i];
+      if (!pt) { continue; }
+      if (!/^[A-Za-z']+$/.test(pt)) { built += pt; continue; }
+      var pk = chooseVariant(pt, 0);
+      var pph = pk ? pk.phones : (lts(pt) || []);
+      built += phonesToShavian(pph, mode, pt);
+      ipaParts.push(phonesToIPA(pph, mode, pt));
+    }
+    return { shavian: built, ipa: ipaParts.join(" ") };
+  }
+
+  function buildDottedInitialism(token, mode) {
+    var out = "", ipaParts = [];
+    for (var i = 0; i < token.length; i++) {
+      var ch = token.charAt(i);
+      if (ch === ".") { out += "."; continue; }
+      var ph = spellOut(ch.toUpperCase(), mode);
+      if (!ph) { out += ch; continue; }
+      out += phonesToShavian(ph, mode, ch);
+      ipaParts.push(phonesToIPA(ph, mode, ch));
+    }
+    return { shavian: out, ipa: ipaParts.join(".") };
+  }
+
+  function buildWordToken(token, mode, opts, variantPick, state) {
+    var useAbbrev = !!opts.abbrev;
+    var namerDot = opts.namerDot !== false;
+    var normToken = foldWord(token);
+    var ch0 = token.charAt(0);
+    var isUpper = /[A-Za-z\u00c0-\u024f]/.test(ch0) &&
+      ch0 === ch0.toUpperCase() && ch0 !== ch0.toLowerCase();
+
+    if (useAbbrev && ABBREV_MAP.has(normToken)) {
+      var ab = ABBREV_MAP.get(normToken);
+      return {
+        text: ab,
+        word: { src: token, shavian: ab, abbrev: true, ipa: "", status: "abbrev", pieces: [] }
+      };
+    }
+
+    var rawPieces = token.split("-");
+    var pieces = [], builtParts = [], ipaParts = [], anyGuess = false, anySpell = false;
+    for (var pi = 0; pi < rawPieces.length; pi++) {
+      var piece = rawPieces[pi];
+      var folded = foldWord(piece);
+      var picked = null, status = "dict";
+      var isInit = isInitialism(piece);
+      if (isInit) {
+        var spPhones = spellOut(piece, mode);
+        if (spPhones) {
+          picked = { phones: spPhones, variants: [], chosen: 0 };
+          status = "spell";
+        }
+      }
+      if (!picked) {
+        var pick = variantPick instanceof Map ? (variantPick.get(folded) || 0)
+          : (variantPick && hasOwn(variantPick, folded) ? variantPick[folded] : 0);
+        picked = chooseVariant(folded, pick);
+      }
+      if (!picked) {
+        var g = lts(folded);
+        picked = { phones: g || [], variants: [], chosen: 0 };
+        status = "guess";
+        anyGuess = true;
+        if (folded && state.unknown.indexOf(folded) < 0) { state.unknown.push(folded); }
+      }
+      if (status === "spell") { anySpell = true; }
+      var sh = phonesToShavian(picked.phones, mode, folded);
+      var ipa = phonesToIPA(picked.phones, mode, folded);
+      pieces.push({
+        src: piece, word: folded, folded: folded, shavian: sh, ipa: ipa,
+        status: status, phones: picked.phones, variants: picked.variants, chosen: picked.chosen
+      });
+      builtParts.push(sh);
+      ipaParts.push(ipa);
+    }
+    var built = builtParts.join("-");
+    var last = pieces[pieces.length - 1] || { word: normToken, phones: [], variants: [], chosen: 0 };
+    var statusAll = anyGuess ? "guess" : (anySpell ? "spell" : "dict");
+
+    var propWord = false;
+    if (isUpper && namerDot) {
+      var allCaps = /^[A-Z]{2,}/.test(token);
+      if (!state.firstRealWord) {
+        propWord = !PRONOUN_I_RE.test(normToken);
+      } else {
+        propWord = allCaps || (!!opts.nameAtStart && nameLikely(normToken));
+      }
+    }
+    var item = {
+      src: token, word: last.word, shavian: built, ipa: ipaParts.join("-"),
+      status: statusAll, proper: propWord, pieces: pieces,
+      // backwards-compatible summary fields for the last piece
+      phones: last.phones, variants: last.variants, chosen: last.chosen
+    };
+    var text = (propWord ? NAMER_DOT : "") + built;
+    return { text: text, word: item };
+  }
+
+  /* ------------------------------------------------- English -> Shavian */
   function textToShavian(text, opts) {
     opts = opts || {};
     var mode = opts.mode === "uk" ? "uk" : "us";
-    var useAbbrev = !!opts.abbrev;
-    var namerDot = opts.namerDot !== false;
-    var variantPick = opts.variants || {};      // {lowercased word: variant index}
-    var out = "", words = [], unknown = [];
-    var m, token, isSentenceStart = true;
+    var out = "", words = [], segments = [], unknown = [];
+    var state = { unknown: unknown, firstRealWord: true };
+    var variantPick = opts.variants || {};
+    var pendingCurrency = null, pendingMinus = false, skipPctAt = -1;
+    var m;
     TOKEN_RE.lastIndex = 0;
-    var firstRealWord = true;
     while ((m = TOKEN_RE.exec(text)) !== null) {
-      if (m[3] !== undefined) { out += m[3]; continue; }
-      if (m[1] !== undefined) {
-        token = m[1];
-        var spelled = token;
-        var ch0 = token.charAt(0);
-        var rest = token.slice(1);
-        var isUpper = ch0 === ch0.toUpperCase() && /[A-Za-z]/.test(ch0);
-        var lookupKey = token.toLowerCase().replace(/[\u2019]/g, "'");
-        if (useAbbrev && ABBREV[lookupKey]) {
-          var ab = ABBREV[lookupKey];
-          out += ab;
-          words.push({ src: token, shavian: ab, abbrev: true, ipa: "", status: "abbrev" });
-          firstRealWord = false;
+      var tok = m[0], idx = m.index;
+
+      if (m[6] !== undefined) {                         // whitespace
+        if (tok.indexOf("\n") >= 0) { state.firstRealWord = true; }
+        out += tok;
+        segments.push({ text: tok });
+        continue;
+      }
+
+      if (m[1] !== undefined) {                         // dotted initialism e.g. U.S.
+        var dotted = buildDottedInitialism(tok, mode);
+        var dProp = false;
+        var dn = foldWord(tok);
+        if (!state.firstRealWord) { dProp = !PRONOUN_I_RE.test(dn); }
+        else { dProp = false; }
+        var dText = (dProp ? NAMER_DOT : "") + dotted.shavian;
+        var dItem = { src: tok, word: tok, shavian: dotted.shavian, ipa: dotted.ipa, status: "spell", proper: dProp, pieces: [] };
+        out += dText; words.push(dItem); segments.push({ text: dText, word: dItem });
+        state.firstRealWord = false;
+        pendingCurrency = null; pendingMinus = false;
+        continue;
+      }
+
+      if (m[3] !== undefined || m[2] !== undefined) {    // word / contraction
+        pendingCurrency = null; pendingMinus = false;
+        var builtWord = buildWordToken(tok, mode, opts, variantPick, state);
+        out += builtWord.text;
+        words.push(builtWord.word);
+        segments.push({ text: builtWord.text, word: builtWord.word });
+        state.firstRealWord = false;
+        continue;
+      }
+
+      if (m[4] !== undefined) {                         // number
+        var numRaw = m[4] + (m[5] || "");
+        var spoken = numberTokenToWords(numRaw);
+        var currency = pendingCurrency; pendingCurrency = null;
+        var neg = pendingMinus; pendingMinus = false;
+        var afterIdx = idx + numRaw.length;
+        var hasPct = text.charAt(afterIdx) === "%";
+        if (spoken === null) {
+          var rawOut = (currency || "") + (neg ? "-" : "") + numRaw;
+          var rawItem = { src: rawOut, word: null, shavian: rawOut, ipa: "", status: "num", spoken: "", pieces: [], raw: true };
+          out += rawOut; words.push(rawItem); segments.push({ text: rawOut, word: rawItem });
+          state.firstRealWord = false;
           continue;
         }
-        // split hyphenated words
-        var pieces = spelled.split("-");
-        var built = "", builtIpa = [], info = null;
-        for (var pi = 0; pi < pieces.length; pi++) {
-          var piece = pieces[pi];
-          var lowPiece = piece.toLowerCase().replace(/[\u2019]/g, "'");
-          var picked = chooseVariant(piece, variantPick[lowPiece] || 0);
-          var status = "dict";
-          if (!picked && isInitialism(piece)) {
-            // out-of-dictionary initialism (RP, ATM, unknown ticker): spell it
-            var spelledPhones = spellOut(piece);
-            if (spelledPhones) {
-              picked = { phones: spelledPhones, variants: [], chosen: 0 };
-              status = "spell";
-            }
+        if (currency) {
+          var cur = CURRENCIES[currency];
+          var mDec2 = /^(\d+)\.(\d{2})$/.exec(numRaw);
+          if (cur.cents && mDec2) {
+            spoken = intToWordsStr(mDec2[1]) + " " + (isOneValue(mDec2[1]) ? cur.one : cur.many) +
+              " and " + intToWordsStr(mDec2[2]) + " " + (mDec2[2] === "01" ? cur.cent : cur.cents);
+          } else {
+            var intDigits = numRaw.split(/[.,]/)[0];
+            spoken = spoken + " " + (isOneValue(intDigits) && !/[.,]/.test(numRaw) ? cur.one : cur.many);
           }
-          if (!picked) {
-            var g = lts(lowPiece);
-            picked = { phones: g || [], variants: [], chosen: 0 };
-            status = "guess";
-            if (unknown.indexOf(lowPiece) < 0) { unknown.push(lowPiece); }
-          }
-          var sh = phonesToShavian(picked.phones, mode);
-          built += (pi ? "-" : "") + sh;
-          builtIpa.push(phonesToIPA(picked.phones));
-          info = {
-            src: token, word: piece, shavian: sh, ipa: phonesToIPA(picked.phones),
-            status: status, phones: picked.phones, variants: picked.variants,
-            chosen: picked.chosen
-          };
         }
-        var propWord = false;
-        if (isUpper && namerDot) {
-          // mid-sentence capitals are names (the lone pronoun "I" is the
-          // exception); ALL-CAPS acronyms are kept as names too; a capitalised
-          // sentence-initial word only counts with nameAtStart and when it is
-          // not among the most frequent common words
-          var midSentence = !firstRealWord;
-          var allCaps = /^[A-Z]{2,}/.test(token);
-          propWord = midSentence ? lookupKey !== "i"
-            : (allCaps || (opts.nameAtStart && nameLikely(lookupKey)));
-        }
-        var item = {
-          src: token, shavian: built, ipa: builtIpa.join("-"),
-          status: info.status, proper: propWord,
-          phones: info.phones, variants: info.variants, chosen: info.chosen,
-          word: info.word
-        };
-        // the namer dot only marks the following token as a proper name;
-        // the name itself is still written in Shavian, like every other word
-        out += (propWord ? NAMER_DOT : "") + built;
-        words.push(item);
-        firstRealWord = false;
+        if (hasPct) { spoken += " percent"; skipPctAt = afterIdx; }
+        if (neg) { spoken = "minus " + spoken; }
+        var conv = convertSpokenToShavian(spoken, mode);
+        var srcNum = (currency || "") + (neg ? "-" : "") + numRaw + (hasPct ? "%" : "");
+        var numItem = { src: srcNum, word: null, spoken: spoken, shavian: conv.shavian, ipa: conv.ipa, status: "num", pieces: [] };
+        out += conv.shavian; words.push(numItem); segments.push({ text: conv.shavian, word: numItem });
+        state.firstRealWord = false;
         continue;
       }
-      if (m[2] !== undefined) {
-        var numTok = m[2];
-        var spelledNum = numToWordsSafe(numTok);
-        if (spelledNum) {
-          var builtNum = "", ipaNum = [];
-          var partsNum = spelledNum.split(/(\s+|-)/);
-          for (var ni = 0; ni < partsNum.length; ni++) {
-            var pt = partsNum[ni];
-            if (!/^[A-Za-z]+$/.test(pt)) { builtNum += pt; continue; }
-            var pk = chooseVariant(pt, 0);
-            var pph = pk ? pk.phones : (lts(pt) || []);
-            builtNum += phonesToShavian(pph, mode);
-            ipaNum.push(phonesToIPA(pph));
-          }
-          out += builtNum;
-          words.push({ src: numTok, spoken: spelledNum, shavian: builtNum, ipa: ipaNum.join(" "), status: "num" });
-          firstRealWord = false;
-        } else { out += numTok; }
-        continue;
+
+      // single punctuation / symbol
+      var ch = tok;
+      if (ch === "$" || ch === "\u00a3" || ch === "\u20ac" || ch === "\u00a5") {
+        if (/^\d/.test(text.charAt(idx + 1))) { pendingCurrency = ch; continue; }
       }
-      out += m[4];
-      if (/[.!?]/.test(m[4])) { firstRealWord = true; }
+      if (ch === "-" && /^[$ \u00a3\u20ac\u00a5]?\d/.test(text.slice(idx + 1)) &&
+          (idx === 0 || !/[A-Za-z0-9]/.test(text.charAt(idx - 1)))) {
+        pendingMinus = true; continue;
+      }
+      if (ch === "%" && idx === skipPctAt) { skipPctAt = -1; continue; }
+      pendingCurrency = null; pendingMinus = false;
+      out += ch;
+      segments.push({ text: ch });
+      if (SENTENCE_END_RE.test(ch)) { state.firstRealWord = true; }
     }
     var ipaSentence = words.filter(function (w) { return w.ipa; })
       .map(function (w) { return "/" + w.ipa + "/"; }).join(" ");
-    return { shavian: out, words: words, ipa: ipaSentence, unknown: unknown };
-  }
-
-  function numToWordsSafe(tok) {
-    if (/^\d{4}$/.test(tok)) {              // year: nineteen eighty-four
-      var hi = Math.floor(parseInt(tok, 10) / 100), lo = parseInt(tok, 10) % 100;
-      return intToWords(hi) + " " + intToWords(lo);
-    }
-    if (/^\d+[.,]\d+$/.test(tok)) {
-      var bits = tok.split(/([.,])/);
-      var res = [];
-      for (var i = 0; i < bits.length; i++) {
-        if (bits[i] === "." || bits[i] === ",") { res.push(bits[i] === "." ? "point" : "and"); }
-        else { res.push(intToWords(parseInt(bits[i], 10))); }
-      }
-      return res.join(" ");
-    }
-    return numberToWords(tok);
+    return { shavian: out, words: words, ipa: ipaSentence, unknown: unknown, segments: segments };
   }
 
   /* -------------------------------------------------- Shavian -> English */
+  // Pre-compute the phone-key options of each Shavian character.
+  var SH_KEY_OPTS = dict();
+  (function () {
+    for (var ch in SH_TO_PH) {
+      var opts = SH_TO_PH[ch], list = [];
+      for (var i = 0; i < opts.length; i++) {
+        var seq = opts[i], key = "", phones = [], ok = true;
+        for (var j = 0; j < seq.length; j++) {
+          var kc = CHAR_BY_PH[seq[j]];
+          if (kc === undefined) { ok = false; break; }
+          key += kc; phones.push(seq[j]);
+        }
+        if (ok) { list.push({ key: key, phones: phones }); }
+      }
+      SH_KEY_OPTS[ch] = list;
+    }
+  })();
+
+
+  function keyOf(phones) {
+    var s = "";
+    for (var i = 0; i < phones.length; i++) { s += CHAR_BY_PH[phones[i].p] || ""; }
+    return s;
+  }
+
+  /** Backwards-compatible: all phone readings of a Shavian string (capped). */
   function shavianToPhoneSets(sw) {
-    // returns array of alternatives: each is an array of {p, s}
     var chars = Array.from(sw);
     var out = [];
     function rec(i, acc) {
-      if (i >= chars.length) { out.push(acc.slice()); return; }
       if (out.length > 24) { return; }
-      var c = chars[i];
-      var opts = SH_TO_PH[c];
-      if (!opts) {
-        if (/[A-Za-z]/.test(c)) { rec(i + 1, acc); }     // stray latin: ignore
-        else { rec(i + 1, acc); }
-        return;
-      }
-      // Yea + Yew -> the Yew ligature alone
-      if (c === "\u{10458}" && chars[i + 1] === "\u{1047F}") {
-        rec(i + 2, acc.concat([{ p: "UW", s: 0 }]));
-        return;
-      }
-      for (var k = 0; k < opts.length; k++) {
-        var seq = opts[k];
-        var add = [];
+      if (i >= chars.length) { out.push(acc.slice()); return; }
+      var opts = SH_TO_PH[chars[i]];
+      if (!opts) { rec(i + 1, acc); return; }
+      for (var k2 = 0; k2 < opts.length; k2++) {
+        var seq = opts[k2], add = [];
         for (var j = 0; j < seq.length; j++) { add.push({ p: seq[j], s: 0 }); }
         rec(i + 1, acc.concat(add));
       }
@@ -1107,53 +608,28 @@
     return out;
   }
 
-  var MAXPH = 26;
-
-  function keyOf(phones) {
-    var s = "";
-    for (var i = 0; i < phones.length; i++) { s += CHAR_BY_PH[phones[i].p]; }
-    return s;
-  }
-
-  function segment(phones) {
-    var rev = reverse();
-    var idx = keyOf(phones);
-    var n = idx.length;
-    var best = new Float64Array(n + 1).fill(-Infinity);
-    var from = new Int32Array(n + 1).fill(-1);
-    var pick = new Array(n + 1);
-    best[0] = 0;
-    for (var i = 0; i < n; i++) {
-      if (best[i] === -Infinity) { continue; }
-      var limit = Math.min(MAXPH, n - i);
-      for (var len = 1; len <= limit; len++) {
-        var key = idx.substr(i, len);
-        var cands = rev.get(key);
-        if (!cands) { continue; }
-        var c = cands[0];
-        var sc = best[i] + c.bucket * 0.85 - 3;
-        if (sc > best[i + len]) {
-          best[i + len] = sc;
-          from[i + len] = i;
-          pick[i + len] = { word: c.word, bucket: c.bucket, len: len };
+  // Collect all dictionary edges starting at character position i.
+  function charEdges(chars, i, trie) {
+    var edges = [];
+    var n = chars.length;
+    function dfs(pos, node, key, collectedPhones) {
+      if (pos > i && node.end) {
+        edges.push({ j: pos, cands: node.end, key: key, phones: collectedPhones });
+      }
+      if (pos >= n) { return; }
+      var opts = SH_KEY_OPTS[chars[pos]];
+      if (!opts) { return; }
+      for (var o = 0; o < opts.length; o++) {
+        var opt = opts[o], nd = node, ok = true;
+        for (var ki = 0; ki < opt.key.length; ki++) {
+          nd = nd.ch.get(opt.key[ki]);
+          if (!nd) { ok = false; break; }
         }
-      }
-      // fallback: skip one unknown phone at heavy cost
-      if (best[i] - 8 > best[i + 1]) {
-        best[i + 1] = best[i] - 8;
-        from[i + 1] = i;
-        pick[i + 1] = null;
+        if (ok) { dfs(pos + 1, nd, key + opt.key, collectedPhones.concat(opt.phones)); }
       }
     }
-    var out = [], pos = n, anyUnknown = false;
-    while (pos > 0) {
-      var p = from[pos];
-      if (p < 0) { break; }
-      if (pick[pos]) { out.unshift({ word: pick[pos].word, bucket: pick[pos].bucket }); }
-      else { out.unshift(null); anyUnknown = true; }
-      pos = p;
-    }
-    return { parts: out, anyUnknown: anyUnknown, complete: !anyUnknown };
+    dfs(i, trie, "", []);
+    return edges;
   }
 
   function respell(phones) {
@@ -1193,110 +669,230 @@
     }
   }
 
-  /* Every Shavian character is supplementary (UTF-16 surrogate pair), so all
-     character classes that touch them must use the /u flag. */
-  var SH_RE = /[\u{10450}-\u{1047F}]/u;
-  var NOT_SH_RE = /[^\u{10450}-\u{1047F}]/u;
-
-  function shavianToEnglish(text, opts) {
-    opts = opts || {};
-    var rev = reverse();
-    var tokens = text.split(/(\s+)/);
-    var outWords = [], plain = "", anyGuess = false;
-    var PAD_RE = /^[\s.,;:!?'"()\[\]{}\u00b7\u2014\u2013-]+|[\s.,;:!?'"()\[\]{}\u00b7\u2014\u2013-]+$/g;
-    for (var i = 0; i < tokens.length; i++) {
-      var tk = tokens[i];
-      if (/^\s+$/.test(tk)) { plain += tk; continue; }
-      if (!tk) { continue; }
-      var core = tk.replace(PAD_RE, "");
-      if (!core) { plain += tk; continue; }
-      var start = tk.indexOf(core);
-      var trailing = tk.slice(start + core.length);
-      if (SH_RE.test(core) && !NOT_SH_RE.test(core)) {
-        var res = decodeWord(core, rev, opts);
-        plain += res.text + trailing;
-        outWords.push(res);
-        if (!res.complete) { anyGuess = true; }
-      } else {
-        // mixed / not Shavian: keep the readable latin part, lowercased
-        var latin = core.replace(new RegExp(SH_RE.source, "gu"), "").toLowerCase();
-        plain += latin + trailing;
-        outWords.push({ src: tk, text: latin, status: "mixed", complete: true, cands: [] });
-      }
-    }
-    return { english: plain, words: outWords, anyGuess: anyGuess };
+  function finalizeWord(res, opts) {
+    // res.text lower-case from lexicon/segments
+    if (opts && opts.recase === false) { return res; }
+    var txt = res.text;
+    // standalone "i" and "i'" contractions
+    txt = txt.replace(/\bi(?='(?:m|s|ve|ll|d|re)\b)/g, "I").replace(/\bi\b/g, "I");
+    res.text = txt;
+    return res;
   }
 
-  function decodeWord(sw, rev, opts) {
-    var alts = shavianToPhoneSets(sw);
-    var res = { src: sw, shavian: sw, status: "dict", complete: true, cands: [] };
-    if (!alts.length) { res.status = "empty"; res.text = sw; return res; }
-    // 1. whole-word match: try every phoneme reading, keep the most frequent one
-    var hit = null;
-    for (var a = 0; a < alts.length; a++) {
-      var cands = rev.get(keyOf(alts[a]));
-      if (cands && (!hit || cands[0].bucket > hit.cands[0].bucket)) {
-        hit = { phones: alts[a], cands: cands };
+  function capitalizeFirst(txt) {
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt.charAt(i);
+      if (/[a-z]/.test(c)) {
+        return txt.slice(0, i) + c.toUpperCase() + txt.slice(i + 1);
+      }
+      if (!/[\s"'(\[\-]/.test(c)) { return txt; }
+    }
+    return txt;
+  }
+
+  function decodeWord(sw, trie, opts) {
+    var chars = Array.from(sw);
+    var n = chars.length;
+    var res = { src: sw, shavian: sw, status: "dict", complete: true, cands: [], homophones: [], segments: [], segmented: false };
+
+    // 1. whole-word match: any complete reading. charEdges enumerates readings
+    //    in the character table's option order (the accent's primary mapping
+    //    A small bonus for the primary (first) reading keeps the writer's
+    //    accent mapping ahead of secondary readings on near-ties, while a much
+    //    more frequent secondary reading (UK "bath" = AE, not AA "Ba'ath")
+    //    can still win on frequency.
+    var wholeEdges = charEdges(chars, 0, trie).filter(function (e) { return e.j === n; });
+    var hit = null, hitScore = -1;
+    for (var we = 0; we < wholeEdges.length; we++) {
+      var wc = wholeEdges[we].cands[0];
+      var wsc = wc.bucket + (we === 0 ? 2 : 0);
+      if (wsc > hitScore) {
+        hitScore = wsc;
+        hit = { edge: wholeEdges[we], cands: wholeEdges[we].cands };
       }
     }
     if (hit) {
       res.cands = hit.cands.map(function (c) { return { word: c.word, bucket: c.bucket }; });
+      res.homophones = hit.cands.slice(1).map(function (c) { return c.word; });
+      res.alts = res.homophones;
       res.text = hit.cands[0].word;
-      res.alts = hit.cands.slice(1).map(function (c) { return c.word; });
-      res.phones = hit.phones;
-      res.ipa = phonesToIPA(hit.phones);
+      res.phones = hit.edge.phones.map(function (p) { return { p: p, s: 0 }; });
+      res.ipa = phonesToIPA(res.phones);
+      res.segments = [{ text: res.text, kind: "word" }];
       return res;
     }
-    // 2. segment
-    var bestPlan = null;
-    for (var b = 0; b < alts.length; b++) {
-      var plan = segment(alts[b]);
-      if (!bestPlan) { bestPlan = { plan: plan, phones: alts[b] }; continue; }
-      var sc = scorePlan(plan), bs = scorePlan(bestPlan.plan);
-      if (sc > bs) { bestPlan = { plan: plan, phones: alts[b] }; }
+
+    // 2. Viterbi over character positions (dictionary edges + unknown skips)
+    var NEG = -Infinity;
+    var best = new Float64Array(n + 1).fill(NEG);
+    var back = new Array(n + 1);
+    best[0] = 0;
+    for (var i = 0; i < n; i++) {
+      if (best[i] === NEG) { continue; }
+      var edges = charEdges(chars, i, trie);
+      for (var q = 0; q < edges.length; q++) {
+        var ed = edges[q];
+        var c0 = ed.cands[0];
+        var sc = best[i] + c0.bucket * 0.85 - 3;
+        if (sc > best[ed.j]) {
+          best[ed.j] = sc;
+          back[ed.j] = { from: i, key: ed.key, cands: ed.cands };
+        }
+      }
+      // unknown character: skip it and respell its first reading
+      var optsCh = SH_KEY_OPTS[chars[i]];
+      var ph = optsCh && optsCh.length ? optsCh[0].phones.map(function (p) { return { p: p, s: 0 }; }) : [];
+      var scU = best[i] - 8 * Math.max(1, ph.length);
+      if (scU > best[i + 1]) {
+        best[i + 1] = scU;
+        back[i + 1] = { from: i, unknown: true, phones: ph };
+      }
     }
-    var parts = bestPlan.plan.parts, pieces = [], guess = false;
-    for (var p = 0; p < parts.length; p++) {
-      if (parts[p]) { pieces.push(parts[p].word); }
-      else { pieces.push(respell([bestPlan.phones[p] || bestPlan.phones[bestPlan.phones.length - 1]])); guess = true; }
+    if (best[n] === NEG) {
+      // should not happen (every Shavian letter has at least one reading), but
+      // degrade gracefully
+      res.status = "guess"; res.complete = false; res.segmented = true;
+      res.text = respell([]);
+      res.segments = [{ text: res.text, kind: "guess" }];
+      return res;
     }
-    res.cands = parts.filter(Boolean);
-    res.text = pieces.join(" ");
-    res.status = guess ? "guess" : "dict";
-    res.complete = bestPlan.plan.complete;
-    res.phones = bestPlan.phones;
-    res.ipa = phonesToIPA(bestPlan.phones);
-    res.segmented = parts.length > 1;
+    var path = [], pos = n;
+    while (pos > 0) {
+      var bk = back[pos];
+      if (!bk) { break; }
+      path.unshift(bk);
+      pos = bk.from;
+    }
+    var segs = [], phonesAll = [], anyUnknown = false;
+    for (var s = 0; s < path.length; s++) {
+      var step = path[s];
+      if (step.unknown) {
+        anyUnknown = true;
+        for (var pu = 0; pu < step.phones.length; pu++) { phonesAll.push({ p: step.phones[pu].p, s: 0 }); }
+        segs.push({ text: respell(step.phones), kind: "guess" });
+      } else {
+        for (var pk = 0; pk < step.key.length; pk++) { phonesAll.push({ p: PH_BY_CHAR[step.key[pk]], s: 0 }); }
+        segs.push({ text: step.cands[0].word, kind: "word", bucket: step.cands[0].bucket });
+      }
+    }
+    res.segments = segs;
+    res.text = segs.map(function (x) { return x.text; }).join(" ");
+    res.complete = !anyUnknown;
+    res.status = anyUnknown ? "guess" : "dict";
+    res.segmented = segs.length > 1;
+    res.phones = phonesAll;
+    res.ipa = phonesToIPA(phonesAll);
     return res;
   }
 
-  function scorePlan(plan) {
-    var s = 0;
-    for (var i = 0; i < plan.parts.length; i++) {
-      s += plan.parts[i] ? plan.parts[i].bucket * 0.85 - 3 : -8;
+  function shavianToEnglish(text, opts) {
+    opts = opts || {};
+    var recase = opts.recase !== false;
+    var trie = reverseTrie();
+    var out = "", outWords = [], segments = [];
+    var anyGuess = false;
+    var sentenceStart = true, capitalizeNext = false;
+    var i = 0, n = text.length;
+
+    while (i < n) {
+      var c = text.charAt(i);
+      if (/\s/.test(c)) {
+        var ws = c;
+        i++;
+        while (i < n && /\s/.test(text.charAt(i))) { ws += text.charAt(i); i++; }
+        out += ws;
+        segments.push({ text: ws });
+        continue;
+      }
+      if (c === "\u00b7") {                        // namer dot (not part of output)
+        var nextCp = i + 1 < n ? String.fromCodePoint(text.codePointAt(i + 1)) : "";
+        if (/[\u{10450}-\u{1047F}]/u.test(nextCp)) {
+          capitalizeNext = true;
+          i++;
+          continue;
+        }
+        // dot followed by a non-Shavian character: keep it verbatim
+        out += c; segments.push({ text: c }); i++; continue;
+      }
+      // grab a maximal run of Shavian characters
+      var cp = String.fromCodePoint(text.codePointAt(i));
+      if (/[\u{10450}-\u{1047F}]/u.test(cp)) {
+        var run = "";
+        while (i < n) {
+          var cc = String.fromCodePoint(text.codePointAt(i));
+          if (!/[\u{10450}-\u{1047F}]/u.test(cc)) { break; }
+          run += cc; i += cc.length;
+        }
+        var res = decodeWord(run, trie, opts);
+        finalizeWord(res, opts);
+        if (recase && (capitalizeNext || sentenceStart)) {
+          res.text = capitalizeFirst(res.text);
+        }
+        capitalizeNext = false;
+        out += res.text;
+        outWords.push(res);
+        segments.push({ text: res.text, word: res });
+        if (!res.complete) { anyGuess = true; }
+        sentenceStart = false;
+        continue;
+      }
+      // Latin letters / digits: keep verbatim (do not destroy user text)
+      if (/[A-Za-z0-9]/.test(c)) {
+        var lrun = "";
+        while (i < n && /[A-Za-z0-9]/.test(text.charAt(i))) { lrun += text.charAt(i); i++; }
+        capitalizeNext = false;
+        out += lrun;
+        var mixed = { src: lrun, text: lrun, status: "mixed", complete: true, cands: [], homophones: [], segments: [] };
+        outWords.push(mixed);
+        segments.push({ text: lrun, word: mixed });
+        sentenceStart = false;
+        continue;
+      }
+      // other punctuation / symbols: preserve
+      capitalizeNext = false;
+      out += c;
+      segments.push({ text: c });
+      if (/[.!?]/.test(c)) { sentenceStart = true; }
+      i++;
     }
-    return s;
+    return { english: out, words: outWords, anyGuess: anyGuess, segments: segments };
   }
 
   /* --------------------------------------------------------------- lookup API */
   function describeWord(word) {
     var r = lookup(word);
     if (!r) { return null; }
+    var w = foldWord(word);
     return {
-      word: word, ipa: phonesToIPA(r.phones), shavian: phonesToShavian(r.phones, "us"),
-      shavianUk: phonesToShavian(r.phones, "uk"), phones: r.phones,
-      variants: r.variants.map(function (v) { return { ipa: phonesToIPA(v), shavian: phonesToShavian(v, "us") }; })
+      word: word,
+      ipa: phonesToIPA(r.phones, "us", w),
+      ipaUk: phonesToIPA(r.phones, "uk", w),
+      shavian: phonesToShavian(r.phones, "us", w),
+      shavianUk: phonesToShavian(r.phones, "uk", w),
+      phones: r.phones,
+      variants: r.variants.map(function (v) {
+        return {
+          ipa: phonesToIPA(v, "us", w), ipaUk: phonesToIPA(v, "uk", w),
+          shavian: phonesToShavian(v, "us", w), shavianUk: phonesToShavian(v, "uk", w)
+        };
+      })
     };
   }
 
   return {
     T: T, D: D,
+    foldWord: foldWord,
     decodeEnc: decodeEnc, encodePhones: encodePhones,
     phonesToIPA: phonesToIPA, phonesToShavian: phonesToShavian,
+    ukTokens: ukTokens,
     shavianToPhoneSets: shavianToPhoneSets, keyOf: keyOf,
     lookup: lookup, describeWord: describeWord, lts: lts,
     textToShavian: textToShavian, shavianToEnglish: shavianToEnglish,
-    respell: respell, intToWords: intToWords, spellOut: spellOut, isInitialism: isInitialism,
-    stats: function () { return { words: lexicon().size, rev: reverse().size }; }
+    respell: respell, intToWords: intToWords, ordinalWord: ordinalWord,
+    numberTokenToWords: numberTokenToWords, numToWordsSafe: numToWordsSafe,
+    spellOut: spellOut, isInitialism: isInitialism,
+    stats: function () {
+      return { words: lexicon().size, rev: reverseKeyCount() };
+    }
   };
 });

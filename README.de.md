@@ -6,80 +6,85 @@
 
 <div align="center">
     <h1>𐑖𐑱𐑝𐑾𐑯 Shaw-Transkribierer</h1>
-    <p><b>Englischer Text ⇄ Shaw-Alphabet, vollständig in deinem Browser.</b></p>
-    <p>Ohne Backend, ohne Build-Schritt, ohne Konto.</p>
+    <p><b>Englischer Text ⇄ Shaw-Alphabet, vollständig im Browser.</b></p>
+    <p>Kein Server, kein Build für Endnutzer, kein Konto.</p>
 </div>
 
 ---
 
 ## Web-App
 
-**→ [https://siqyin.github.io/shavian-transliteratar/](https://siqyin.github.io/shavian-transliteratar/)**
-
-Dieselbe Seite lässt sich als Offline-App (PWA) auf dem Desktop und unter Android installieren.
-
-## Downloads
-
-**Windows-Installer / portable exe** und **Android-APK** gibt es unter [Releases](https://github.com/SiqYin/shavian-transliteratar/releases). Beide sind Offline-Apps mit dem vollständigen CMUdict-Lexikon.
+**→ [https://siqyin.github.io/shavian-transliteratar/](https://siqyin.github.io/shavian-transliteratar/)** — als Offline-App (PWA) auf Desktop und Android installierbar. Windows-Installer/Portable und Android-APK unter [Releases](https://github.com/SiqYin/shavian-transliteratar/releases).
 
 ## Funktionen
 
-- Englisch → Shaw über [CMUdict](https://github.com/cmusphinx/cmudict) 0.7b, in den Modi **General American** und **britisches RP** (nicht-rhotisch)
-- IPA-Ausgabe mit korrekt gesetztem Silbenakzent
-- Shaw → Englisch mit einem frequentigkeitsgewichteten Umkehrlexikon auf Basis dynamischer Programmierung
-- Wörter außerhalb des Wörterbuchs über NRL-artige Buchstaben-Laut-Regeln
-- **Initialwörter** außerhalb des Wörterbuchs (`RP`, `ATM`, unbekannte Börsensymbole) werden über die Buchstabennamen buchstabiert
-- Zahlen, Ordnungszahlen, Jahreszahlen und Dezimalzahlen; die fünf klassischen Shaw-Abkürzungen; Namenspunkte für Eigennamen
-- Pro Wort zwischen Aussprachevarianten wechseln (`read` Präsens/Präteritum, `record` Substantiv/Verb, …)
-- Oberfläche in **8 Sprachen**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano
-- Offline-fähige, installierbare PWA, unverändert auf GitHub Pages bereitstellbar
+- Englisch → Shaw über [CMUdict](https://github.com/cmusphinx/cmudict) (Version in `data/sources.lock.json` fixiert), im Modus **General American** und **Britisches Englisch (nicht-rhotisch)**. Der UK-Modus bildet die US-Phoneme über eine britische Phonemschicht ab (LOT/CLOTH/BATH-Lexemsets, linking r, NEAR/SQUARE/NORTH/START-Ligaturen, `-urry`-Ausnahmen); Regeln und Ausnahmen in `docs/design.md`.
+- **Breite IPA-Ausgabe** mit Betonungszeichen in beiden Modi; IPA und Shaw werden aus denselben Phonem-Tokens erzeugt und können nicht auseinanderlaufen.
+- Shaw → Englisch: frequenzgewichteter **Viterbi-Decoder** über das Rückwärtslexikon (Ganzwortlesarten, Wörterbuchkandidaten, neu buchstabierte unbekannte Abschnitte); Satzzeichen, Bindestriche und gemischter Text bleiben erhalten.
+- Die Rückrichtung stellt Großschreibung am Satzanfang, `I` und die durch **Namer Dots** markierte Großschreibung wieder her; gepunktete Abkürzungen (`U.S.`) werden buchstabiert.
+- Wörter außerhalb des Wörterbuchs: datengetriebene **Buchstaben-zu-Laut-Regeln** (`web/lts.js`) mit automatischer Betonung und Vokalreduktion; `tools/eval_g2p.js` misst die Qualität an zurückgehaltenen CMUdict-Wörtern (≈30 % exakte Phonemtreffer in dieser namenlastigen Stichprobe; heuristischer Notbehelf, kein Aussprachewörterbuch).
+- **Initialwörter außerhalb des Wörterbuchs** (2–4 Großbuchstaben wie `RP`, `ATM`, unbekannte Ticker sowie gepunktete Formen) werden als Buchstabennamen buchstabiert; eine kleine Liste von Wort-Akronymen (`NASA`, `NATO`, `AIDS`, …) bleibt wortlautend.
+- Zahlen: beliebig lange Kardinalzahlen (exakt, stringbasiert), Ordinalzahlen (`1st`, `21st`), Jahreszahlen (`1905`, `2000`, `2024`), Ziffer-für-Ziffer gelesene Dezimalzahlen, Uhrzeiten (`3:45`), Brüche (`3/4`), Währung (`$5.50`), Prozent, negative Zahlen, `007`-Codes, Punkt-Versionen.
+- Fünf klassische Shaw-Abkürzungen (`the`, `of`, `and`, `to`, `for`), optionale Namer Dots, Aussprachevarianten pro Bestandteil (auch bei Bindestrichwörtern: `read`, `record`, `live` …).
+- Oberfläche in **8 Sprachen**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
+- Offline-fähige PWA mit versioniertem Cache (Build-ID schreibt `tools/build_data.py` in `sw.js`), per Tastatur erreichbare Wort-Tokens, ARIA-Tabs und Statusbereiche.
 
 ## Lokal ausführen
 
 ```bash
-python -m http.server 8000
-# → http://127.0.0.1:8000/
+python -m http.server 8000   # → http://127.0.0.1:8000/
 ```
-
-Es muss nichts installiert oder kompiliert werden.
 
 ## Automatische Spracherkennung
 
-- **Webseite:** Die Geolokalisierung per IP entscheidet (`ipwho.is` / `get.geojs.io` / `api.country.is`, jeweils als Fallback). Chinesisches Festland → 简体中文; Hongkong / Macau / Taiwan → 繁體中文; Japan → 日本語; französischsprachige Länder → Français; Deutschland / Österreich / Liechtenstein → Deutsch; Länder mit Spanisch oder Portugiesisch als Amtssprache → Español; Italien / San Marino / Vatikanstadt → Italiano. Englischsprachige Länder, nicht erfasste Regionen und Länder mit **zwei oder mehr** der infrage kommenden Amtssprachen (Schweiz, Belgien, Luxemburg, Kanada, Kamerun, …) fallen auf Englisch zurück.
-- **Installierte App (Desktop / Android):** Zuerst wird die Systemsprache geprüft; die IP wird nur befragt, wenn keine der acht angebotenen Sprachen erkannt wird.
-- Eine manuelle Sprachwahl wird immer gespeichert und überschreibt die automatische Erkennung.
-
-Die vollständige Zuordnung steht in [`web/lang-detect.js`](web/lang-detect.js).
+- **Webseite**: Geo-IP (`ipwho.is` / `get.geojs.io` / `api.country.is`, jeweils als Fallback). Festlandchina → 简体中文; Hongkong/Macau/Taiwan → 繁體中文; Japan → 日本語; französischsprachige Länder → Français; Deutschland/Österreich/Liechtenstein → Deutsch; Länder mit Spanisch oder Portugiesisch als Amtssprache → Español; Italien/San Marino/Vatikan → Italiano. Englischsprachige Länder, nicht zugeordnete Regionen und Länder mit **zwei oder mehr** Kandidaten-Amtssprachen (Schweiz, Belgien, Luxemburg, Kanada, Kamerun …) fallen auf Englisch zurück.
+- **Installierte App**: Zuerst wird die Systemsprache geprüft; Geo-IP nur, wenn sie keine der acht Sprachen ist.
+- Manuelle Auswahl wird unter dem eigenen Schlüssel `shavian-lang-manual` gespeichert und gilt immer; das Geo-IP-Ergebnis wird nicht als manuelle Auswahl gespeichert.
+- Die Seite kontaktiert beim Start bis zu drei öffentliche Geo-IP-Dienste; die CSP listet genau diese Hosts. Kein eigener Server.
 
 ## Tests
 
 ```bash
-node tests/test.js        # Engine: Transkription, IPA, RP, Rückübersetzung, Initialwörter, Namenspunkt
-node tests/test_lang.js   # Regeln für IP-Geolokalisierung und Systemsprache
+npm test                        # Engine + Regressionen + Sprachregeln + i18n + G2P-Bewertung
+node tests/test.js
+node tests/test_regressions.js
+node tests/test_lang.js
+node tests/test_i18n.js
+node tools/eval_g2p.js 25
 ```
 
-## Daten-Erzeugung
+## Datenpipeline
 
 ```bash
-python tools/fetch_data.py   # CMUdict und Wikipedia-Referenztexte herunterladen
-python tools/build_data.py   # web/tables.js und web/data.js erzeugen
+python tools/fetch_data.py   # lädt fixiertes CMUdict (sha256 geprüft)
+python tools/fetch_aux.py    # lädt fixierte Frequenzliste und Schrift (sha256 geprüft)
+python tools/build_data.py   # erzeugt web/tables.js, data.js, reverse.js und schreibt die Build-ID in sw.js
 ```
 
-Die erzeugten Dateien sind im Repository enthalten, Python ist für die Nutzung also nicht nötig.
+Erzeugte Dateien sind eingecheckt; Herkunft, URLs, Commits und SHA-256 stehen in `data/sources.lock.json`. Der Build ist deterministisch und wird von der CI geprüft.
 
 ## Struktur
 
 | Pfad | Zweck |
 | --- | --- |
-| `index.html`, `sw.js`, `manifest.webmanifest` | Seite, Offline-Cache (stale-while-revalidate), PWA-Manifest |
-| `web/engine.js` | Reine Logik: Lexikon, Buchstaben-Laut-Regeln, IPA, Shaw-Kodierung/-Dekodierung |
-| `web/tables.js`, `web/data.js` | Unicode-/Lauttabellen und kompaktes, aus CMUdict abgeleitetes Lexikon (generiert) |
-| `web/i18n.js`, `web/lang-detect.js` | Übersetzungen und automatische Spracherkennung |
-| `web/app.js`, `web/styles.css` | Browser-Oberfläche |
-| `tools/` | Python-Skripte zur Datenerzeugung |
-| `data/` | Quellwörterbuch, Häufigkeitsliste, Schriftart |
-| `tests/` | Node-Tests |
+| `index.html`, `sw.js`, `manifest.webmanifest` | Seite (CSP), Offline-Cache, PWA-Manifest |
+| `web/engine.js` | Pipeline: Tokenisierung, Lexikon, Hin-/Rückwandlung, Segmente |
+| `web/phonetics.js` | ARPABET-/UK-Phonemschicht → Shaw + IPA |
+| `web/g2p.js`, `web/lts.js` | Graphem-Phonem-Matcher, Betonung; Regeldaten |
+| `web/numbers.js` | Zahlwörter (Kardinal, Ordinal, Jahre, Dezimal, Uhrzeit, Brüche) |
+| `web/tables.js`, `web/data.js`, `web/reverse.js` | Erzeugte Tabellen/Lexika; `reverse.js` lädt verzögert |
+| `web/i18n.js`, `web/lang-detect.js`, `web/app.js`, `web/styles.css` | Oberfläche |
+| `tools/`, `data/`, `tests/` | Skripte, Quelldaten, Node-Tests |
+| `electron-main.js`, `android/` | Desktop- und Android-Hülle |
+| `licenses/`, `THIRD_PARTY_NOTICES.md` | Lizenztexte und Zuordnungen |
+
+## Bekannte Grenzen
+
+- Homophone (`sells`/`cells`, `would`/`wood`) werden nach Frequenz aufgelöst; Eigennamen ohne Namer Dot bleiben klein geschrieben.
+- Der UK-Modus ist eine Regel-/Lexemset-Konvertierung mit kleiner Ausnahmeliste; seltene Wörter und Namen können bei einem britischen Vokal abweichen.
+- LTS-Regeln und Betonung sind ein heuristischer Notbehelf, dessen Qualität `tools/eval_g2p.js` verfolgt.
+- Der Browser analysiert `web/data.js` (≈ 2,4 MB) und bei Bedarf `web/reverse.js` (≈ 2,2 MB); siehe `docs/design.md`.
 
 ## Lizenz
 
-Code: [MIT](LICENSE). Mitgelieferte Daten: CMUdict (CMUdict-Lizenz) und Noto Sans Shavian (SIL OFL 1.1) — Einzelheiten in [LICENSE](LICENSE).
+Code: [MIT](LICENSE). Daten: CMUdict (BSD-artig), FrequencyWords (CC BY-SA 4.0), Noto Sans Shavian (SIL OFL 1.1) — Volltexte in `licenses/`, Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

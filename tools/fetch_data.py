@@ -1,49 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Download source data: Wikipedia Shavian letter tables + CMU pronouncing dictionary."""
+"""Download the pinned CMU pronouncing dictionary (see data/sources.lock.json)."""
+import hashlib
 import json
 import os
+import sys
 import urllib.request
-import urllib.parse
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(BASE, "data")
-os.makedirs(DATA, exist_ok=True)
-
-UA = {"User-Agent": "Mozilla/5.0 (shavian-converter build script)"}
+LOCK = os.path.join(BASE, "data", "sources.lock.json")
 
 
-def get(url, dest=None):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=90) as r:
+def fetch_source(name):
+    lock = json.load(open(LOCK, encoding="utf-8"))["sources"][name]
+    dest = os.path.join(BASE, lock["dest"])
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    req = urllib.request.Request(lock["url"], headers={"User-Agent": "shavian-converter build script"})
+    with urllib.request.urlopen(req, timeout=120) as r:
         raw = r.read()
-    if dest:
-        with open(dest, "wb") as f:
-            f.write(raw)
-        print("saved %-28s %9d bytes" % (os.path.basename(dest), len(raw)))
-    return raw
+    got = hashlib.sha256(raw).hexdigest()
+    if got != lock["sha256"]:
+        raise SystemExit("%s: sha256 mismatch\n  expected %s\n  got      %s" % (name, lock["sha256"], got))
+    with open(dest, "wb") as f:
+        f.write(raw)
+    print("saved %-28s %9d bytes  sha256 ok" % (os.path.basename(dest), len(raw)))
 
 
-# 1. Wikipedia wikitext (English + Chinese) for the letter tables
-for lang, title in (("en", "Shavian_alphabet"), ("zh", "蕭伯納字母")):
-    q = urllib.parse.urlencode({
-        "action": "query", "prop": "revisions", "rvprop": "content",
-        "rvslots": "main", "format": "json", "formatversion": "2",
-        "redirects": "1", "titles": title,
-    })
-    url = "https://%s.wikipedia.org/w/api.php?%s" % (lang, q)
-    raw = get(url, os.path.join(DATA, "wiki_%s.json" % lang))
-    txt = json.loads(raw.decode("utf-8"))
-    page = txt["query"]["pages"][0]
-    if "revisions" not in page:
-        print("  !! zh lookup failed: %s" % json.dumps(txt)[:300])
-        continue
-    content = page["revisions"][0]["slots"]["main"]["content"]
-    with open(os.path.join(DATA, "wiki_%s.txt" % lang), "w", encoding="utf-8") as f:
-        f.write(content)
-    print("  wikitext %s: %d chars" % (lang, len(content)))
-
-# 2. CMU pronouncing dictionary
-get("https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict",
-    os.path.join(DATA, "cmudict.dict"))
-
-print("done")
+if __name__ == "__main__":
+    fetch_source("cmudict")
+    print("done")

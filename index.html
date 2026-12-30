@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file:; style-src 'self'; img-src 'self' data: file:; font-src 'self' file:; connect-src 'self' file: https://ipwho.is https://get.geojs.io https://api.country.is; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shavian Transliteratar</title>
 <meta name="description" content="Bidirectional English ↔ Shavian alphabet converter with General American / RP pronunciations and IPA, powered by CMUdict.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%238a5a28'/%3E%3Ctext x='32' y='44' font-size='38' text-anchor='middle' fill='white' font-family='serif'%3E%F0%90%91%96%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#8a5a28">
 <link rel="stylesheet" href="web/styles.css">
 </head>
@@ -23,9 +25,9 @@
 </header>
 
 <main>
-  <div class="toolbar" role="tablist" aria-label="direction">
-    <button type="button" class="dir-btn is-active" data-dir="fwd" role="tab" data-i18n="dirFwd">English → Shavian</button>
-    <button type="button" class="dir-btn" data-dir="rev" role="tab" data-i18n="dirRev">Shavian → English</button>
+  <div class="toolbar" role="tablist" aria-label="Direction">
+    <button type="button" class="dir-btn is-active" data-dir="fwd" role="tab" aria-selected="true" aria-controls="work" data-i18n="dirFwd">English → Shavian</button>
+    <button type="button" class="dir-btn" data-dir="rev" role="tab" aria-selected="false" aria-controls="work" tabindex="-1" data-i18n="dirRev">Shavian → English</button>
   </div>
 
   <section class="opts" id="optsFwd">
@@ -39,7 +41,7 @@
     <label><input type="checkbox" id="optNameStart"> <span data-i18n="optNameStart">Treat sentence-initial capitals as names</span></label>
   </section>
 
-  <div class="work-row">
+  <div class="work-row" id="work" role="tabpanel">
     <section class="panel">
       <div class="panel-head">
         <label for="input" id="inputLabel" data-i18n="inEn">English input</label>
@@ -56,19 +58,19 @@
         <span class="spacer"></span>
         <button type="button" id="copyBtn" class="ghost" data-i18n="copy">Copy result</button>
       </div>
-      <div id="output" class="output sh" aria-live="polite"></div>
-      <div id="limitLine" class="limit-line" hidden></div>
+      <div id="output" class="output sh"></div>
+      <div id="limitLine" class="limit-line" role="status" aria-live="polite" hidden></div>
       <div id="ipaLine" class="ipa-line" hidden></div>
-      <div id="warnLine" class="warn-line" hidden></div>
+      <div id="warnLine" class="warn-line" role="status" aria-live="polite" hidden></div>
     </section>
   </div>
 
-  <section id="detail" class="panel detail" hidden>
+  <section id="detail" class="panel detail" aria-live="polite" hidden>
     <div id="detailBody"></div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><label data-i18n="chartTitle">Alphabet (Unicode U+10450–U+1047F)</label></div>
+    <div class="panel-head"><h3 class="panel-title" data-i18n="chartTitle">Alphabet (Unicode U+10450–U+1047F)</h3></div>
     <div id="chart"></div>
   </section>
 </main>
@@ -81,8 +83,13 @@
 <script src="web/i18n.js"></script>
 <script src="web/lang-detect.js"></script>
 <script src="web/tables.js"></script>
+<script src="web/lts.js"></script>
+<script src="web/numbers.js"></script>
+<script src="web/phonetics.js"></script>
+<script src="web/g2p.js"></script>
 <script src="web/data.js"></script>
 <script src="web/engine.js"></script>
 <script src="web/app.js"></script>
+<noscript><p class="noscript-note">This app needs JavaScript to transliterate text. / 本应用需要启用 JavaScript 才能转写文本。</p></noscript>
 </body>
 </html>
