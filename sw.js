@@ -1,5 +1,5 @@
 /* Shavian Transliteratar — offline cache (app shell + optional large data). */
-var CACHE = "shavian-345b41d91825";
+var CACHE = "shavian-7f16ac50fc2c";
 var SHELL = [
   "./",
   "./index.html",
