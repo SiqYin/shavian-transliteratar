@@ -49,7 +49,8 @@
       "web/styles.css",
       "data/noto-sans-shavian.woff2",
       "LICENSE",
-      "THIRD_PARTY_NOTICES.md"
+      "THIRD_PARTY_NOTICES.md",
+      "licenses/**"
     ],
     "win": {
       "icon": "icon-256.png",
