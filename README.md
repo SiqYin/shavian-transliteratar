@@ -32,7 +32,7 @@ Grab the **Windows installer / portable exe** and the **Android APK** from [Rele
 - Out-of-dictionary words use data-driven **letter-to-sound rules** (`web/lts.js`) with automatic stress assignment and vowel reduction. Rule accuracy is measured by `tools/eval_g2p.js` against held-out CMUdict words (≈30% exact phoneme match on that name-heavy sample; it is a heuristic fallback, not a pronunciation dictionary).
 - Out-of-dictionary **initialisms** (all-caps words of 2–4 letters such as `RP`, `ATM`, unknown tickers, plus dotted forms) are spelled out as letter names; a small list of acronym-words (`NASA`, `NATO`, `AIDS`, …) stays word-pronounced.
 - Numbers: cardinals of any length (exact, string-based), ordinals (`1st`, `21st`), years (`1905`, `2000`, `2024`), decimals read digit by digit, times (`3:45`), fractions (`3/4`), currency (`$5.50`), percent, negative numbers, `007`-style codes and dotted versions.
-- Five classic Shavian abbreviations (`the`, `of`, `and`, `to`, `for`), pronames with optional namer dots, per-piece pronunciation variants (`read`, `record`, `live`, …) for hyphenated words too.
+- Five classic Shavian abbreviations (`the`, `of`, `and`, `to`, `for`), optional namer dots for proper names, per-piece pronunciation variants (`read`, `record`, `live`, …) for hyphenated words too.
 - Interface in **8 languages**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
 - Offline-capable installable PWA with versioned cache (build id is stamped into `sw.js` by `tools/build_data.py`), keyboard-accessible word tokens and ARIA tabs/status regions.
 

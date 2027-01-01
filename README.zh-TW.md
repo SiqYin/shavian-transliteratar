@@ -20,14 +20,14 @@
 
 ## 功能
 
-- 英語 → 蕭伯納字母：以 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定於 `data/sources.lock.json`）為基礎，提供**美式通用發音**與**英式英語（不捲舌）**模式。英式模式以獨立的英式音素層轉換 CMUdict 的美式音素（LOT/CLOTH/BATH 詞彙集、連音 r、NEAR/SQUARE/NORTH/START 連字、`-urry` 例外），詳見 `docs/design.md`。
+- 英語 → 蕭伯納字母：以 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定於 `data/sources.lock.json`）為基礎，提供**通用美式英語**與**英式英語（不捲舌）**模式。英式模式以獨立的英式音素層轉換 CMUdict 的美式音素（LOT/CLOTH/BATH 詞彙集、連音 r、NEAR/SQUARE/NORTH/START 連字、`-urry` 例外），詳見 `docs/design.md`。
 - 兩種模式均輸出含重音符號的**寬式 IPA**；IPA 與蕭伯納字母由同一串音素 token 產生，兩者始終一致。
 - 蕭伯納字母 → 英語：以詞頻加權的詞典進行 **Viterbi 解碼**（整詞讀音、詞典候選、未知片段重新拼寫），保留標點、連字號與混合文字。
 - 反向輸出會還原句首大寫、`I` 的大寫，以及 **namer dot** 所標示的專名大寫；帶點的縮寫（`U.S.`）逐字母拼讀。
 - 詞典外的詞使用資料驅動的**字母—讀音規則**（`web/lts.js`）並自動指派重音、弱化非重讀母音；可用 `tools/eval_g2p.js` 對留出的 CMUdict 詞評測（人名較多的樣本上逐音素完全一致約 30%；此為啟發式備援，非發音詞典）。
 - 詞典外的**首字母縮寫**（2–4 個全大寫字母，如 `RP`、`ATM`、未知股票代號，以及帶點形式）按字母名稱拼讀；`NASA`、`NATO`、`AIDS` 等固定縮寫詞仍按詞讀。
 - 數字：任意長度基數詞（字串精確讀取）、序數詞（`1st`、`21st`）、年份（`1905`、`2000`、`2024`）、逐位讀的小數、時間（`3:45`）、分數（`3/4`）、貨幣（`$5.50`）、百分比、負數、`007` 式編號與多點版本號。
-- 五個經典蕭伯納縮寫（`the`、`of`、`and`、`to`、`for`）、可選專名中點、連字號詞亦支援逐片段異讀切換（`read`、`record`、`live` 等）。
+- 五個經典蕭伯納縮寫（`the`、`of`、`and`、`to`、`for`）、可選專有名詞標記點、連字號詞亦支援逐片段異讀切換（`read`、`record`、`live` 等）。
 - 介面支援 **8 種語言**：English、简体中文、繁體中文、日本語、Français、Español、Deutsch、Italiano。
 - 可離線安裝的 PWA：快取名稱由 `tools/build_data.py` 寫入建置號；輸出詞元為可聚焦按鈕（鍵盤可操作），分頁與狀態區具 ARIA 語意。
 

@@ -20,7 +20,7 @@
 
 - Inglese → shaviano con [CMUdict](https://github.com/cmusphinx/cmudict) (versione bloccata in `data/sources.lock.json`), in modalità **General American** e **inglese britannico (non rotico)**. La modalità britannica converte i fonemi americani con uno strato fonologico britannico (insiemi lessicali LOT/CLOTH/BATH, r di collegamento, legature NEAR/SQUARE/NORTH/START, eccezioni `-urry`); regole ed eccezioni in `docs/design.md`.
 - Output **AFI largo** con accenti in entrambe le modalità; AFI e shaviano nascono dagli stessi token fonologici e non possono discordare.
-- Shaviano → inglese: **decoder di Viterbi** pesato per frequenza (lettura a parola intera, candidati del dizionario, segmenti sconosciuti risillabati), mantenendo punteggiatura, trattini e testo misto.
+- Shaviano → inglese: **decoder di Viterbi** pesato per frequenza (lettura a parola intera, candidati del dizionario, segmenti sconosciuti riscritti), mantenendo punteggiatura, trattini e testo misto.
 - L'output inverso ripristina la maiuscola a inizio frase, `I` e la maiuscola segnalata dai **namer dot**; gli acronimi puntati (`U.S.`) vengono compitati.
 - Parole fuori dizionario: regole **grafemma → fonema** guidate dai dati (`web/lts.js`) con accento e riduzione vocalica automatici; `tools/eval_g2p.js` ne misura la qualità su parole CMUdict tenute da parte (≈30 % di corrispondenza fonemica esatta in quel campione ricco di nomi propri; è un ripiego euristico, non un dizionario di pronuncia).
 - **Sigle fuori dizionario** (2–4 maiuscole come `RP`, `ATM`, ticker sconosciuti e forme puntate) compitate con i nomi delle lettere; una breve lista di sigle-parola (`NASA`, `NATO`, `AIDS`, …) resta pronunciata come parola.

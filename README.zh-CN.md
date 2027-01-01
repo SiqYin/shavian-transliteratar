@@ -24,14 +24,14 @@
 
 ## 功能
 
-- 基于 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定在 `data/sources.lock.json`）的 英语 → 萧伯纳字母 转写，支持**美式通用发音**与**英式英语（不卷舌）**两种模式。英式模式通过独立的英式音位层转换 CMUdict 的美式音素（LOT/CLOTH/BATH 词汇集、连接 r、NEAR/SQUARE/NORTH/START 连字、`-urry` 例外），例外表与规则见 `docs/design.md`。
+- 基于 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定在 `data/sources.lock.json`）的 英语 → 萧伯纳字母 转写，支持**通用美式英语**与**英式英语（不卷舌）**两种模式。英式模式通过独立的英式音位层转换 CMUdict 的美式音素（LOT/CLOTH/BATH 词汇集、连接 r、NEAR/SQUARE/NORTH/START 连字、`-urry` 例外），例外表与规则见 `docs/design.md`。
 - 两种模式都输出带重音标记的**宽式 IPA**；IPA 与萧伯纳字母由同一串音位 token 生成，二者始终一致。
 - 萧伯纳字母 → 英语：基于词频加权的反向词典 **Viterbi 解码**（整词读音 / 词典候选 / 未知段重拼），保留标点、连字符与混合文本。
 - 反向输出恢复句首大写、`I` 的大写，以及 **namer dot** 所标记的专名大写；带点的首字母缩写（如 `U.S.`）逐字母拼读。
 - 词典外单词使用数据驱动的**字母—读音规则**（`web/lts.js`），自动指派重音并弱化非重读元音。规则准确率可用 `tools/eval_g2p.js` 对留出的 CMUdict 词评测（该人名较多的样本上逐音素完全一致约 30%；它是启发式兜底，不是发音词典）。
 - 词典外的**首字母缩略词**（2–4 个全大写字母，如 `RP`、`ATM`、未知股票代码，以及带点形式）按字母名称拼读；`NASA`、`NATO`、`AIDS` 等固定缩写词表仍按词读。
 - 数字：任意长度基数词（字符串精确读取）、序数词（`1st`、`21st`）、年份（`1905`、`2000`、`2024`）、逐位读的小数、时间（`3:45`）、分数（`3/4`）、货币（`$5.50`）、百分数、负数、`007` 式编号与多点版本号。
-- 五个经典萧伯纳缩写（`the`、`of`、`and`、`to`、`for`）、可选专名中点、连字符词也支持逐片段异读切换（`read`、`record`、`live` 等）。
+- 五个经典萧伯纳缩写（`the`、`of`、`and`、`to`、`for`）、可选专有名词标记点、连字符词也支持逐片段异读切换（`read`、`record`、`live` 等）。
 - 界面支持 **8 种语言**：英语、简体中文、繁體中文、日本語、Français、Español、Deutsch、Italiano。
 - 可离线安装的 PWA：缓存名由 `tools/build_data.py` 写入构建号；输出词元为可聚焦按钮（支持键盘浏览），标签页与状态区具备 ARIA 语义。
 

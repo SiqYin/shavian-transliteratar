@@ -48,7 +48,7 @@ LETTERS = [
     ("\U00010468", "Ash",     "\u00e6", "short", "AE", [],      "ash /\u00e6/ as in bat"),
     ("\U00010472", "Ice",     "a\u026a", "short", "AY", [],     "ice /a\u026a/ as in bite"),
     ("\U00010469", "Ado",     "\u0259", "short", "AX", [],      "ado /\u0259/ as in about"),
-    ("\U00010473", "Up",      "\u028a", "short", "AH", [],      "up /\u028a/ as in cup"),
+    ("\U00010473", "Up",      "\u028c", "short", "AH", [],      "up /\u028c/ as in cup"),
     ("\U0001046A", "On",      "\u0252", "short", "UH", [],      "on /\u0252/ as in hot (US: AH/UH)"),
     ("\U00010474", "Oak",     "o\u028a", "short", "OW", [],    "oak /o\u028a/ as in go"),
     ("\U0001046B", "Wool",    "\u028a", "short", "UH", [],      "wool /\u028a/ as in book"),

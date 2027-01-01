@@ -20,7 +20,7 @@
 
 - Inglés → shaviano con [CMUdict](https://github.com/cmusphinx/cmudict) (versión fijada en `data/sources.lock.json`), en modos **General American** y **inglés británico (no rótico)**. El modo británico convierte los fonemas estadounidenses mediante una capa fonológica británica (conjuntos léxicos LOT/CLOTH/BATH, r de enlace, ligaduras NEAR/SQUARE/NORTH/START, excepciones `-urry`); reglas y excepciones en `docs/design.md`.
 - Salida **AFI amplia** con marcas de acento en ambos modos; el AFI y el shaviano se generan desde los mismos tokens fonológicos y siempre coinciden.
-- Shaviano → inglés: **decodificador de Viterbi** ponderado por frecuencia (lectura de palabra completa, candidatos del diccionario, segmentos desconocidos re-escritos), conservando puntuación, guiones y texto mixto.
+- Shaviano → inglés: **decodificador de Viterbi** ponderado por frecuencia (lectura de palabra completa, candidatos del diccionario, segmentos desconocidos reescritos), conservando puntuación, guiones y texto mixto.
 - La salida inversa restaura mayúscula inicial, `I` y la mayúscula indicada por los **namer dots**; las siglas con puntos (`U.S.`) se deletrean.
 - Palabras fuera del diccionario: reglas **grafema → fonema** basadas en datos (`web/lts.js`) con acento y reducción vocálica automáticos; `tools/eval_g2p.js` mide su calidad sobre palabras de CMUdict reservadas (≈30 % de coincidencia fonémica exacta en esa muestra con muchos nombres propios; es un recurso heurístico, no un diccionario de pronunciación).
 - **Siglas fuera del diccionario** (2–4 mayúsculas como `RP`, `ATM`, tickers desconocidos y formas con puntos) se deletrean con nombres de letras; una lista breve de siglas-palabra (`NASA`, `NATO`, `AIDS`, …) se pronuncia como palabra.

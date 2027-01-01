@@ -5,7 +5,7 @@
 <!-- lang-switch:end -->
 
 <div align="center">
-    <h1>𐑖𐑱𐑝𐑾𐑯 Shaw-Transkribierer</h1>
+    <h1>𐑖𐑱𐑝𐑾𐑯 Shaw-Transliterator</h1>
     <p><b>Englischer Text ⇄ Shaw-Alphabet, vollständig im Browser.</b></p>
     <p>Kein Server, kein Build für Endnutzer, kein Konto.</p>
 </div>
@@ -23,7 +23,7 @@
 - Shaw → Englisch: frequenzgewichteter **Viterbi-Decoder** über das Rückwärtslexikon (Ganzwortlesarten, Wörterbuchkandidaten, neu buchstabierte unbekannte Abschnitte); Satzzeichen, Bindestriche und gemischter Text bleiben erhalten.
 - Die Rückrichtung stellt Großschreibung am Satzanfang, `I` und die durch **Namer Dots** markierte Großschreibung wieder her; gepunktete Abkürzungen (`U.S.`) werden buchstabiert.
 - Wörter außerhalb des Wörterbuchs: datengetriebene **Buchstaben-zu-Laut-Regeln** (`web/lts.js`) mit automatischer Betonung und Vokalreduktion; `tools/eval_g2p.js` misst die Qualität an zurückgehaltenen CMUdict-Wörtern (≈30 % exakte Phonemtreffer in dieser namenlastigen Stichprobe; heuristischer Notbehelf, kein Aussprachewörterbuch).
-- **Initialwörter außerhalb des Wörterbuchs** (2–4 Großbuchstaben wie `RP`, `ATM`, unbekannte Ticker sowie gepunktete Formen) werden als Buchstabennamen buchstabiert; eine kleine Liste von Wort-Akronymen (`NASA`, `NATO`, `AIDS`, …) bleibt wortlautend.
+- **Initialwörter außerhalb des Wörterbuchs** (2–4 Großbuchstaben wie `RP`, `ATM`, unbekannte Ticker sowie gepunktete Formen) werden als Buchstabennamen buchstabiert; eine kleine Liste von Wort-Akronymen (`NASA`, `NATO`, `AIDS`, …) wird weiterhin als Wort ausgesprochen.
 - Zahlen: beliebig lange Kardinalzahlen (exakt, stringbasiert), Ordinalzahlen (`1st`, `21st`), Jahreszahlen (`1905`, `2000`, `2024`), Ziffer-für-Ziffer gelesene Dezimalzahlen, Uhrzeiten (`3:45`), Brüche (`3/4`), Währung (`$5.50`), Prozent, negative Zahlen, `007`-Codes, Punkt-Versionen.
 - Fünf klassische Shaw-Abkürzungen (`the`, `of`, `and`, `to`, `for`), optionale Namer Dots, Aussprachevarianten pro Bestandteil (auch bei Bindestrichwörtern: `read`, `record`, `live` …).
 - Oberfläche in **8 Sprachen**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
