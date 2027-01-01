@@ -24,8 +24,7 @@ Grab the **Windows installer / portable exe** and the **Android APK** from [Rele
 
 ## Features
 
-- English → Shavian via [CMUdict](https://github.com/cmusphinx/cmudict) (pinned in `data/sources.lock.json`), in **General American** and **British English (non-rhotic)** modes.
-  The UK mode maps CMUdict's American phonemes through a UK phoneme layer (LOT/CLOTH/BATH lexical sets, linking r, NEAR/SQUARE/NORTH/START ligatures, `-urry` exceptions) and documents its exceptions in `docs/design.md`.
+- Two spelling standards, chosen in the interface: **ReadLex** (the community standard, rhotic RP, from [Shavian-info/readlex](https://github.com/Shavian-info/readlex), MIT) and **General American** (CMUdict pronunciations spelled with ReadLex conventions). Words missing from ReadLex fall back to CMUdict.
 - **IPA** output with stress marks in both modes; the IPA line is generated from the same phoneme tokens as the Shavian line, so the two always agree.
 - Shavian → English with a frequency-weighted **Viterbi decoder** over the reverse lexicon (whole-word readings, dictionary candidates, unknown segments respelled), preserving punctuation and hyphens.
 - Reverse output restores sentence capitalisation, `I`, and the capitalisation signalled by **namer dots**; dotted initialisms (`U.S.`) are spelled out.
@@ -96,7 +95,6 @@ Generated files are committed, so end users never need Python. Provenance, URLs,
 ## Known limitations
 
 - Reverse spelling is ambiguous for homophones (`sells`/`cells`, `would`/`wood`): the decoder picks the more frequent spelling. Namer dots and sentence position are restored, but un-dotted proper names come out lower-case.
-- The UK mode is a rule/lexical-set conversion of CMUdict's American phonemes with a small exception list; rare words and names can miss a UK-specific vowel (`BATH`, `CLOTH`, linking r).
 - LTS rules and stress heuristics are a fallback for OOV words/names; `tools/eval_g2p.js` tracks their quality.
 - The project is heavily data-driven: `web/data.js` (~2.4 MB) and `web/reverse.js` (~2.2 MB) are parsed by the browser; see `docs/design.md` for the loading strategy.
 

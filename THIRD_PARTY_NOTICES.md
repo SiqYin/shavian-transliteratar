@@ -19,6 +19,14 @@ Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 The full copyright notice, conditions and disclaimer are reproduced verbatim in
 `licenses/CMUdict-LICENSE.txt`.
 
+## Read Lexicon (ReadLex)
+
+- File: `data/readlex.tsv` (source), derived lexicon in `web/readlex.js`
+- Source: https://github.com/Shavian-info/readlex (pinned commit in
+  `data/sources.lock.json`)
+- License: MIT, Copyright (c) 2024 Shavian-info — full text in
+  `licenses/ReadLex-LICENSE.txt`
+
 ## Noto Sans Shavian
 
 - File: `data/noto-sans-shavian.woff2`

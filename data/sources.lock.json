@@ -17,6 +17,12 @@
       "dest": "data/noto-sans-shavian.woff2",
       "sha256": "bf61f708a8360eb8e0933ec07f24eae3e39d2b2503ec5a43e0407235d64f06fa",
       "license": "SIL Open Font License 1.1 (see THIRD_PARTY_NOTICES.md)"
+    },
+    "readlex": {
+      "url": "https://raw.githubusercontent.com/Shavian-info/readlex/8343343090385938bf8a901748117dce94d9e570/kingsleyreadlexicon.tsv",
+      "dest": "data/readlex.tsv",
+      "sha256": "6f71dc6179fc9c579930a38693e445cb5fd491771fde7bcecf310e2352126038",
+      "license": "MIT, Copyright (c) 2024 Shavian-info (see licenses/ReadLex-LICENSE.txt)"
     }
   }
 }

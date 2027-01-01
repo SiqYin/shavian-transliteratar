@@ -1,8 +1,8 @@
 {
   "name": "shavian-transliteratar",
   "productName": "Shavian Transliteratar",
-  "version": "0.3.0",
-  "description": "Bidirectional English-Shavian alphabet converter with IPA, General American/RP modes and 8 UI languages",
+  "version": "1.0.0",
+  "description": "Bidirectional English-Shavian alphabet converter with the ReadLex and General American standards, IPA and 8 UI languages",
   "author": "SiqYin",
   "license": "MIT",
   "private": true,
@@ -42,6 +42,7 @@
       "web/lts.js",
       "web/tables.js",
       "web/data.js",
+      "web/readlex.js",
       "web/reverse.js",
       "web/theme.js",
       "web/motion.js",

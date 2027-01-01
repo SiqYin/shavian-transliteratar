@@ -13,6 +13,7 @@ vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "numbers.js"), "utf8"
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "phonetics.js"), "utf8"), { filename: "phonetics.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "g2p.js"), "utf8"), { filename: "g2p.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "data.js"), "utf8"), { filename: "data.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "readlex.js"), "utf8"), { filename: "readlex.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "reverse.js"), "utf8"), { filename: "reverse.js" });
 const S = require(path.join(ROOT, "web", "engine.js"));
 
@@ -53,7 +54,7 @@ eq(fw("cat"), C(SH.Kick, SH.Ash, SH.Tot), "cat = Kick-Ash-Tot");
 eq(fw("phone"), C(SH.Fee, SH.Oak, SH.Nun), "phone = Fee-Oak-Nun");
 eq(fw("she"), C(SH.Sure, SH.Eat), "she = Sure-Eat (/ʃiː/)");
 eq(fw("English"), C(SH.If, SH.Hung, SH.Gag, SH.Loll, SH.If, SH.Sure), "English");
-eq(fw("the"), C(SH.They, SH.Ado), "the = They-Ado (schwa)");
+eq(fw("the"), SH.They, "the = word sign They");
 eq(fw("cup"), C(SH.Kick, SH.Up, SH.Peep), "cup = Kick-Up-Peep");
 eq(fw("water"), C(SH.Woe, SH.Awe, SH.Tot, SH.Array), "water (US) = Woe-Awe-Tot-Array");
 eq(fw("human"), C(SH.Haha, SH.Yew, SH.Mime, SH.Ado, SH.Nun), "human = Haha-Yew-Mime-Ado-Nun");
@@ -67,35 +68,45 @@ eq(fw("judge"), C(SH.Judge, SH.Up, SH.Judge), "judge = Judge-Up-Judge (verb /dʒ
 eq(fw("measure"), C(SH.Mime, SH.Egg, SH.Measure, SH.Array), "measure = Mime-Egg-Measure-Array");
 
 section("2. IPA (CMUdict, General American)");
-eq(ipa("cat"), "/ˈkæt/", "IPA cat");
-eq(ipa("phone"), "/ˈfoʊn/", "IPA phone");
-eq(ipa("hello"), "/həˈloʊ/", "IPA hello");
-eq(ipa("computer"), "/kəmˈpjuːtɚ/", "IPA computer (stress before onset p)");
-eq(ipa("water"), "/ˈwɔːtɚ/", "IPA water");
-eq(ipa("hello world"), "/həˈloʊ/ /ˈwɚld/", "IPA two words");
-eq(ipa("nation"), "/ˈneɪʃən/", "IPA nation");
-eq(ipa("understand"), "/ˌʌndɚˈstænd/", "IPA understand");
-eq(ipa("strengthen"), "/ˈstɹɛŋθən/", "IPA strengthen (s-tr onset)");
-eq(ipa("extra"), "/ˈɛkstɹə/", "IPA extra");
-eq(ipa("sh"), "/ʃ/", "IPA sh");
+const gaIpa = (t) => S.textToShavian(t, { mode: "ga" }).ipa;
+eq(gaIpa("cat"), "/ˈkæt/", "IPA cat");
+eq(gaIpa("phone"), "/ˈfoʊn/", "IPA phone");
+eq(gaIpa("hello"), "/həˈloʊ/", "IPA hello");
+eq(gaIpa("computer"), "/kəmˈpjuːtɚ/", "IPA computer (stress before onset p)");
+eq(gaIpa("water"), "/ˈwɔːtɚ/", "IPA water");
+eq(gaIpa("hello world"), "/həˈloʊ/ /ˈwɚld/", "IPA two words");
+eq(gaIpa("nation"), "/ˈneɪʃən/", "IPA nation");
+eq(gaIpa("understand"), "/ˌʌndɚˈstænd/", "IPA understand");
+eq(gaIpa("strengthen"), "/ˈstɹɛŋθən/", "IPA strengthen (s-tr onset)");
+eq(gaIpa("extra"), "/ˈɛkstɹə/", "IPA extra");
+eq(gaIpa("sh"), "/ʃ/", "IPA sh");
 
-section("3. RP (non-rhotic) mode");
-eq(fw("water", { mode: "uk" }), C(SH.Woe, SH.Awe, SH.Tot, SH.Ado), "water RP = Woe-Awe-Tot-Ado");
-eq(fw("car", { mode: "uk" }), C(SH.Kick, SH.Are), "car RP = Kick-Are");
-eq(fw("car", { mode: "us" }), C(SH.Kick, SH.Ah, SH.Roar), "car US = Kick-Ah-Roar");
-eq(fw("here", { mode: "uk" }), C(SH.Haha, SH.Ear), "here RP = Haha-Ear");
-eq(fw("work", { mode: "uk" }), C(SH.Woe, SH.Err, SH.Kick), "work RP = Woe-Err-Kick");
-eq(fw("very", { mode: "uk" }), C(SH.Vow, SH.Egg, SH.Roar, SH.Eat), "very RP = DRESS + linking r");
+section("3. Spelling standards");
+const ga = { mode: "ga" }, rl = { mode: "readlex" };
+for (const [word, want] of [["car", "𐑒𐑸"], ["north", "𐑯𐑹𐑔"], ["air", "𐑺"], ["here", "𐑣𐑽"], ["hot", "𐑣𐑪𐑑"],
+  ["not", "𐑯𐑪𐑑"], ["father", "𐑓𐑭𐑞𐑼"], ["bird", "𐑚𐑻𐑛"], ["happy", "𐑣𐑨𐑐𐑦"], ["about", "𐑩𐑚𐑬𐑑"], ["idea", "𐑲𐑛𐑾"], ["was", "𐑢𐑪𐑟"]]) {
+  eq(fw(word, rl), want, word + " ReadLex");
+  eq(fw(word, ga), want, word + " General American");
+}
+for (const [word, readlex, american] of [["new", "𐑯𐑿", "𐑯𐑵"], ["schedule", "𐑖𐑧𐑡𐑵𐑤", "𐑕𐑒𐑧𐑡𐑫𐑤"], ["tomato", "𐑑𐑩𐑥𐑭𐑑𐑴", "𐑑𐑩𐑥𐑱𐑑𐑴"], ["been", "𐑚𐑰𐑯", "𐑚𐑦𐑯"]]) {
+  eq(fw(word, rl), readlex, word + " ReadLex");
+  eq(fw(word, ga), american, word + " General American");
+}
+for (const [word, want] of [["sure", "𐑖𐑫𐑼"], ["company", "𐑒𐑳𐑥𐑐𐑩𐑯𐑦"], ["an", "𐑩𐑯"]]) {
+  eq(fw(word, ga), want, word + " General American");
+}
+eq(fw("the and of to for", Object.assign({ abbrev: true }, ga)), "𐑞 𐑯 𐑝 𐑑 𐑓", "word signs");
 
 section("4. Shavian -> English");
 eq(back(C(SH.Kick, SH.Ash, SH.Tot)), "Cat", "reverse cat");
 eq(back(C(SH.Fee, SH.Oak, SH.Nun)), "Phone", "reverse phone");
 eq(back(C(SH.If, SH.Hung, SH.Gag, SH.Loll, SH.If, SH.Sure)), "English", "reverse english");
 eq(back(C(SH.Sure, SH.Awe)), "Shaw", "reverse shaw");
-eq(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak)), "Hello", "reverse hello");
+eq(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak), { mode: "ga" }), "Hello", "reverse hello");
+eq(back(C(SH.Haha, SH.Egg, SH.Loll, SH.Oak)), "Hello", "reverse ReadLex hello");
 eq(back(C(SH.Kick, SH.Ado, SH.Mime, SH.Peep, SH.Yew, SH.Tot, SH.Array)), "Computer", "reverse computer");
-ok(/^Hello world$/.test(back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Array, SH.Loll, SH.Dead))), "reverse two words",
-  back(C(SH.Haha, SH.Ado, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Array, SH.Loll, SH.Dead)));
+ok(/^Hello world$/.test(back(C(SH.Haha, SH.Egg, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Err, SH.Loll, SH.Dead))), "reverse two words",
+  back(C(SH.Haha, SH.Egg, SH.Loll, SH.Oak) + " " + C(SH.Woe, SH.Err, SH.Loll, SH.Dead)));
 
 section("5. Round trip on prose");
 const corpus = [
@@ -182,7 +193,8 @@ eq(fw("2024"), fw("twenty twenty-four"), "year 2024");
 eq(fw("42"), fw("forty-two"), "42");
 eq(fw("3.5"), fw("three point five"), "3.5");
 eq(fw("the", { abbrev: true }), SH.They, "abbrev the -> They");
-eq(fw("the", { abbrev: false }), C(SH.They, SH.Ado), "full the -> They-Ado");
+eq(fw("the", { abbrev: false, mode: "ga" }), C(SH.They, SH.Ado), "full the -> They-Ado");
+eq(fw("the", { abbrev: false }), C(SH.They, SH.Ado), "full the in ReadLex mode");
 ok(back(S.textToShavian("John lives in New York.", {}).shavian) === "John lives in New York.",
   "reverse sentence with names", back(S.textToShavian("John lives in New York.", {}).shavian));
 ok(fw("Hello, world!").includes(","), "punctuation preserved", fw("Hello, world!"));
@@ -219,7 +231,7 @@ section("11. Out-of-dictionary initialisms");
   ok(S.textToShavian("ZZZ", {}).words[0].status === "spell", "ZZZ status is spell");
   ok(S.textToShavian("RP", {}).words[0].status === "spell", "RP status is spell");
   eq(S.spellOut("Q").map(x => x.p).join(" "), "K Y UW", "letter name Q is K-Y-UW");
-  eq(fw("RP", noDot), C(SH.Ah, SH.Roar, SH.Peep, SH.Eat), "RP US = Ah-Roar-Peep-Eat");
+  eq(fw("RP", noDot), C(SH.Are, SH.Peep, SH.Eat), "RP = Are-Peep-Eat");
 }
 
 console.log("\n" + "-".repeat(60));

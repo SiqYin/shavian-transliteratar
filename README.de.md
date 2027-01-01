@@ -18,7 +18,7 @@
 
 ## Funktionen
 
-- Englisch → Shaw über [CMUdict](https://github.com/cmusphinx/cmudict) (Version in `data/sources.lock.json` fixiert), im Modus **General American** und **Britisches Englisch (nicht-rhotisch)**. Der UK-Modus bildet die US-Phoneme über eine britische Phonemschicht ab (LOT/CLOTH/BATH-Lexemsets, linking r, NEAR/SQUARE/NORTH/START-Ligaturen, `-urry`-Ausnahmen); Regeln und Ausnahmen in `docs/design.md`.
+- Zwei wählbare Rechtschreibstandards: **ReadLex** (der Standard der Community, rhotisches RP, [Shavian-info/readlex](https://github.com/Shavian-info/readlex), MIT) und **Allgemeinamerikanisch** (CMUdict-Aussprachen nach den ReadLex-Konventionen geschrieben). Fehlende Wörter ergänzt CMUdict.
 - **Breite IPA-Ausgabe** mit Betonungszeichen in beiden Modi; IPA und Shaw werden aus denselben Phonem-Tokens erzeugt und können nicht auseinanderlaufen.
 - Shaw → Englisch: frequenzgewichteter **Viterbi-Decoder** über das Rückwärtslexikon (Ganzwortlesarten, Wörterbuchkandidaten, neu buchstabierte unbekannte Abschnitte); Satzzeichen, Bindestriche und gemischter Text bleiben erhalten.
 - Die Rückrichtung stellt Großschreibung am Satzanfang, `I` und die durch **Namer Dots** markierte Großschreibung wieder her; gepunktete Abkürzungen (`U.S.`) werden buchstabiert.

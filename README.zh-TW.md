@@ -20,7 +20,7 @@
 
 ## 功能
 
-- 英語 → 蕭伯納字母：以 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定於 `data/sources.lock.json`）為基礎，提供**通用美式英語**與**英式英語（不捲舌）**模式。英式模式以獨立的英式音素層轉換 CMUdict 的美式音素（LOT/CLOTH/BATH 詞彙集、連音 r、NEAR/SQUARE/NORTH/START 連字、`-urry` 例外），詳見 `docs/design.md`。
+- 介面中可選兩套拼寫標準：**ReadLex**（社群通行標準，捲舌 RP，來自 [Shavian-info/readlex](https://github.com/Shavian-info/readlex)，MIT）與**通用美式**（CMUdict 讀音按 ReadLex 的書寫慣例拼寫）。ReadLex 未收的詞由 CMUdict 補充。
 - 兩種模式均輸出含重音符號的**寬式 IPA**；IPA 與蕭伯納字母由同一串音素 token 產生，兩者始終一致。
 - 蕭伯納字母 → 英語：以詞頻加權的詞典進行 **Viterbi 解碼**（整詞讀音、詞典候選、未知片段重新拼寫），保留標點、連字號與混合文字。
 - 反向輸出會還原句首大寫、`I` 的大寫，以及 **namer dot** 所標示的專名大寫；帶點的縮寫（`U.S.`）逐字母拼讀。
@@ -89,7 +89,6 @@ python tools/build_data.py   # 產生 web/tables.js、web/data.js、web/reverse.
 ## 已知限制
 
 - 同音詞的反向拼寫本身有歧義（`sells`/`cells`、`would`/`wood`），解碼器依詞頻取較常見拼法；未帶 namer dot 的專名仍為小寫。
-- 英式模式為 CMUdict 美式音素的規則／詞彙集轉換加少量例外表；生僻詞與專名可能不符合英式特有母音。
 - LTS 規則與重音啟發式僅供 OOV 詞／人名備援，品質由 `tools/eval_g2p.js` 追蹤。
 - 專案高度資料驅動：瀏覽器解析 `web/data.js`（約 2.4 MB）與延遲載入的 `web/reverse.js`（約 2.2 MB），策略見 `docs/design.md`。
 

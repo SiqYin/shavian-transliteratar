@@ -20,8 +20,7 @@
 
 ## 機能
 
-- [CMUdict](https://github.com/cmusphinx/cmudict)（`data/sources.lock.json` で固定）による英語 → ショー文字変換。**一般米語（General American）** と**イギリス英語（非R音性）**の 2 モード。
-  英国モードは CMUdict の米国音素を英国音素レイヤー（LOT/CLOTH/BATH 語彙セット、linking r、NEAR/SQUARE/NORTH/START 合字、`-urry` 例外）で変換し、例外は `docs/design.md` に記載。
+- 綴りの基準は画面で選択できます：**ReadLex**（コミュニティの標準、R音性 RP、[Shavian-info/readlex](https://github.com/Shavian-info/readlex)、MIT）と**一般米語**（CMUdict の発音を ReadLex の綴り方に従って表記）。ReadLex にない語は CMUdict で補います。
 - 両モードでストレス記号付きの**広い IPA** を出力。IPA とショー文字は同じ音素トークン列から生成されるため常に一致します。
 - ショー文字 → 英語：頻度重み付き逆引き辞書に対する **Viterbi デコーダ**（単語全体の読み、辞書候補、未知区間の綴り直し）。句読点・ハイフン・混在テキストを保持。
 - 逆変換では文頭大文字化、`I`、**namer dot** が示す固有名詞の大文字化を復元。ドット付き略語（`U.S.`）は 1 文字ずつ読みます。
@@ -88,7 +87,6 @@ python tools/build_data.py   # web/tables.js・data.js・reverse.js を生成し
 ## 既知の制限
 
 - 同音異綴り（`sells`/`cells`、`would`/`wood`）は頻度順で選ばれます。namer dot のない固有名詞は小文字のままです。
-- 英国モードは語彙セット規則＋例外表による近似で、稀な語や固有名詞では英国特有の母音が外れることがあります。
 - LTS とストレスは辞書外語のヒューリスティックであり、`tools/eval_g2p.js` で品質を追跡します。
 - データ駆動型で、`web/data.js`（約 2.4 MB）と遅延読込の `web/reverse.js`（約 2.2 MB）をブラウザが解析します（`docs/design.md` 参照）。
 

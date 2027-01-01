@@ -351,6 +351,8 @@ main {
 }
 .collapse.closed { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
 .collapse-inner { min-height: 0; overflow: hidden; }
+.chips { transition: opacity .3s; }
+.collapse.rev .chips .chip { display: none; }
 .opts {
   display: flex;
   flex-direction: column;

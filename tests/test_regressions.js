@@ -14,6 +14,7 @@ vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "numbers.js"), "utf8"
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "phonetics.js"), "utf8"), { filename: "phonetics.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "g2p.js"), "utf8"), { filename: "g2p.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "data.js"), "utf8"), { filename: "data.js" });
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "readlex.js"), "utf8"), { filename: "readlex.js" });
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "reverse.js"), "utf8"), { filename: "reverse.js" });
 const S = require(path.join(ROOT, "web", "engine.js"));
 
@@ -101,29 +102,21 @@ eq(back('𐑣𐑧𐑤𐑴', { recase: false }), "hello", "recase:false keeps low
 eq(back(sh("I'm here")), "I'm here", "I'm round trip");
 ok(sh("He said I'm here").indexOf("·𐑲") < 0, "I'm mid-sentence gets no namer dot", sh("He said I'm here"));
 
-section("C. UK / RP mode");
-const uk = (w) => S.textToShavian(w, { mode: "uk", namerDot: false }).shavian;
-const ukipa = (w) => S.phonesToIPA(S.lookup(w).phones, "uk", w);
-eq(uk("book"), "𐑚𐑫𐑒", "book UK uses Wool");
-eq(uk("good"), "𐑜𐑫𐑛", "good UK uses Wool");
-eq(uk("hot"), "𐑣𐑪𐑑", "hot UK uses On");
-eq(uk("dog"), "𐑛𐑪𐑜", "dog UK uses On (CLOTH)");
-eq(uk("sorry"), "𐑕𐑪𐑮𐑰", "sorry UK = LOT + r");
-eq(uk("very"), "𐑝𐑧𐑮𐑰", "very UK = DRESS + r");
-eq(uk("hurry"), "𐑣𐑳𐑮𐑰", "hurry UK = STRUT + r");
-eq(uk("car"), "𐑒𐑸", "car UK = Are");
-eq(uk("here"), "𐑣𐑽", "here UK = Ear");
-eq(uk("water"), "𐑢𐑷𐑑𐑩", "water UK");
-eq(uk("thought"), "𐑔𐑷𐑑", "thought UK");
-eq(uk("bird"), "𐑚𐑻𐑛", "bird UK = Err");
-eq(uk("father"), "𐑓𐑭𐑞𐑩", "father UK BATH");
-eq(uk("bath"), "𐑚𐑭𐑔", "bath UK BATH");
-eq(ukipa("book"), "ˈbʊk", "book UK IPA");
-eq(ukipa("car"), "ˈkɑː", "car UK IPA (non-rhotic)");
-eq(ukipa("water"), "ˈwɔːtə", "water UK IPA");
-eq(ukipa("very"), "ˈveɹi", "very UK IPA");
-eq(ukipa("sorry"), "ˈsɒɹi", "sorry UK IPA");
-eq(ukipa("period"), "ˈpɪəɹiəd", "period UK IPA");
+section("C. ReadLex standard");
+{
+  const rl = (w) => S.textToShavian(w, { mode: "readlex", namerDot: false });
+  eq(rl("book").shavian, "𐑚𐑫𐑒", "book");
+  eq(rl("dog").shavian, "𐑛𐑪𐑜", "dog");
+  eq(rl("sorry").shavian, "𐑕𐑪𐑮𐑦", "sorry");
+  eq(rl("hurry").shavian, "𐑣𐑳𐑮𐑦", "hurry");
+  eq(rl("water").shavian, "𐑢𐑷𐑑𐑼", "water is rhotic");
+  eq(rl("thought").shavian, "𐑔𐑷𐑑", "thought");
+  eq(rl("colour").shavian, rl("color").shavian, "British and American Latin spellings agree");
+  eq(rl("car").ipa, "/kɑːɹ/", "ReadLex IPA keeps r");
+  ok(rl("read").words[0].pieces[0].options.length === 2, "homograph offers both spellings");
+  eq(back("𐑒𐑸", { mode: "readlex" }), "Car", "ligature decodes");
+  eq(back("𐑣𐑪𐑑", { mode: "ga" }), "Hot", "LOT decodes in General American");
+}
 
 section("F. Abbreviations, initialisms, namer dot");
 {

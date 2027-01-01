@@ -18,7 +18,7 @@
 
 ## Fonctionnalités
 
-- Anglais → shavien via [CMUdict](https://github.com/cmusphinx/cmudict) (version figée dans `data/sources.lock.json`), en modes **General American** et **anglais britannique (non rhotique)**. Le mode britannique convertit les phonèmes américains par une couche phonologique britannique (ensembles lexicaux LOT/CLOTH/BATH, r de liaison, ligatures NEAR/SQUARE/NORTH/START, exceptions `-urry`) ; exceptions et règles dans `docs/design.md`.
+- Deux normes orthographiques au choix : **ReadLex** (la norme de la communauté, RP rhotique, [Shavian-info/readlex](https://github.com/Shavian-info/readlex), MIT) et **américain général** (prononciations CMUdict écrites selon les conventions ReadLex). CMUdict complète les mots absents de ReadLex.
 - Sortie **API large** avec accents toniques dans les deux modes ; l'API et le shavien sont générés à partir des mêmes jetons phonologiques et ne peuvent pas diverger.
 - Shavien → anglais : **décodeur de Viterbi** pondéré par la fréquence (lecture mot entier, candidats du dictionnaire, segments inconnus ré-orthographiés), conservation de la ponctuation, des tirets et du texte mixte.
 - La sortie inverse restaure la majuscule initiale, `I` et la majuscule signalée par les **namer dots** ; les sigles pointés (`U.S.`) sont épelés.
@@ -82,7 +82,6 @@ Les fichiers générés sont versionnés ; provenances, URL, commits et SHA-256 
 ## Limites connues
 
 - Les homophones (`sells`/`cells`, `would`/`wood`) sont départagés par fréquence ; les noms propres sans namer dot restent en minuscules.
-- Le mode britannique est une conversion par règles et ensembles lexicaux avec une petite liste d'exceptions ; mots rares et noms propres peuvent échapper à un phonème britannique spécifique.
 - Les règles LTS et l'accent sont un recours heuristique suivi par `tools/eval_g2p.js`.
 - Le navigateur analyse `web/data.js` (≈ 2,4 Mo) et, à la demande, `web/reverse.js` (≈ 2,2 Mo) ; voir `docs/design.md`.
 

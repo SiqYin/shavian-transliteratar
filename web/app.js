@@ -201,12 +201,16 @@
     openSheet(btn);
   }
 
+  function sourceName(word) {
+    return fwdOpts().mode === "readlex" && S.readlexEntry(S.foldWord(word || "")) ? "ReadLex" : t("bDict");
+  }
+
   function badgeFor(w) {
     if (w.status === "abbrev") { return ["abbrev", t("bAbbrev")]; }
     if (w.status === "num") { return ["num", t("bNum")]; }
     if (w.status === "spell") { return ["spell", t("bSpell")]; }
     if (w.status === "guess") { return ["guess", t("bGuess")]; }
-    return ["dict", t("bDict")];
+    return ["dict", sourceName(w.src)];
   }
 
   function showForwardDetail(w) {
@@ -241,31 +245,29 @@
     var pieces = w.pieces || [];
     for (var pi = 0; pi < pieces.length; pi++) {
       var piece = pieces[pi];
-      var variants = piece.variants || [];
-      if (!variants.length) { continue; }
+      var options = piece.options || [];
+      if (options.length < 2) { continue; }
       var key = piece.word || (piece.src || "").toLowerCase();
       var chosen = piece.chosen || 0;
       var box = el("div", "variant-btns");
       if (pieces.length > 1) {
         box.appendChild(el("span", "k", piece.src));
       }
-      (function (pieceKey, pieceWord, modeWord) {
-        function vbtn(label, idx) {
-          var b = el("button", chosen === idx ? "is-on" : "", label);
+      (function (pieceKey, list) {
+        list.forEach(function (option, idx) {
+          var label = idx === 0 ? t("kDefault") : t("kVariant") + " " + idx;
+          var b = el("button", chosen === idx ? "is-on" : "", label + " ");
+          b.appendChild(el("span", "sh", option.shavian));
+          b.appendChild(document.createTextNode(" /" + option.ipa + "/"));
           b.type = "button";
           b.addEventListener("click", function () {
             if (idx === 0) { state.variantPick.delete(pieceKey); }
             else { state.variantPick.set(pieceKey, idx); }
             renderForward({ keepSelection: true });
           });
-          return b;
-        }
-        var mode = fwdOpts().mode;
-        box.appendChild(vbtn(t("kDefault") + " /" + S.phonesToIPA(piece.phones, mode, modeWord) + "/", 0));
-        variants.forEach(function (v, i) {
-          box.appendChild(vbtn(t("kVariant") + " " + (i + 1) + " /" + S.phonesToIPA(v, mode, modeWord) + "/", i + 1));
+          box.appendChild(b);
         });
-      })(key, piece.word, piece.word);
+      })(key, options);
       detailBody.appendChild(box);
     }
   }
@@ -288,7 +290,7 @@
 
     var res;
     try {
-      res = S.shavianToEnglish(text, {});
+      res = S.shavianToEnglish(text, { mode: fwdOpts().mode });
     } catch (e) {
       // reverse lexicon not loaded yet
       ensureReverse().then(function () { renderReverse(opts); }).catch(showLoadError);
@@ -333,7 +335,7 @@
     var head = el("h3", w.status === "mixed" ? "" : "sh", w.src);
     var badge = w.status === "guess" || w.complete === false
       ? ["guess", t("bGuess")]
-      : (w.status === "mixed" ? ["name", t("bMixed")] : ["dict", t("bDict")]);
+      : (w.status === "mixed" ? ["name", t("bMixed")] : ["dict", sourceName(w.text)]);
     head.appendChild(el("span", "badge badge-" + badge[0], badge[1]));
     detailBody.appendChild(head);
 
@@ -458,7 +460,7 @@
 
   function updateChrome() {
     var fwd = state.dir === "fwd";
-    $("optsFwd").classList.toggle("closed", !fwd);
+    $("optsFwd").classList.toggle("rev", !fwd);
     $("inputLabel").textContent = t(fwd ? "inEn" : "inSh");
     $("outputLabel").textContent = t(fwd ? "outSh" : "outEn");
     inputEl.placeholder = t(fwd ? "phEn" : "phSh");
@@ -687,7 +689,14 @@
     btns[next].focus();
   });
   inputEl.addEventListener("input", scheduleRender);
-  $("optsFwd").addEventListener("change", scheduleRender);
+  $("optsFwd").addEventListener("change", function (ev) {
+    if (ev.target.name === "mode") {
+      state.variantPick = new Map();
+      clearDetail();
+      try { localStorage.setItem("shavian-standard", ev.target.value); } catch (e) { /* private mode */ }
+    }
+    scheduleRender();
+  });
   $("sampleBtn").addEventListener("click", function () {
     shownWords = [];
     if (state.dir === "rev") {
@@ -752,6 +761,10 @@
   /* ---------------------------------------------------------------- init */
   function boot() {
     I18N.apply(document);
+    var standard = null;
+    try { standard = localStorage.getItem("shavian-standard"); } catch (e) { standard = null; }
+    var radio = document.querySelector('input[name="mode"][value="' + (standard === "ga" ? "ga" : "readlex") + '"]');
+    radio.checked = true;
     buildLangMenu();
     buildChartFilter();
     renderChart();

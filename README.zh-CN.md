@@ -24,7 +24,7 @@
 
 ## 功能
 
-- 基于 [CMUdict](https://github.com/cmusphinx/cmudict)（版本固定在 `data/sources.lock.json`）的 英语 → 萧伯纳字母 转写，支持**通用美式英语**与**英式英语（不卷舌）**两种模式。英式模式通过独立的英式音位层转换 CMUdict 的美式音素（LOT/CLOTH/BATH 词汇集、连接 r、NEAR/SQUARE/NORTH/START 连字、`-urry` 例外），例外表与规则见 `docs/design.md`。
+- 界面中可选两套拼写标准：**ReadLex**（社区通行标准，卷舌 RP，来自 [Shavian-info/readlex](https://github.com/Shavian-info/readlex)，MIT）与**通用美式**（CMUdict 读音按 ReadLex 的书写惯例拼写）。ReadLex 未收的词由 CMUdict 补充。
 - 两种模式都输出带重音标记的**宽式 IPA**；IPA 与萧伯纳字母由同一串音位 token 生成，二者始终一致。
 - 萧伯纳字母 → 英语：基于词频加权的反向词典 **Viterbi 解码**（整词读音 / 词典候选 / 未知段重拼），保留标点、连字符与混合文本。
 - 反向输出恢复句首大写、`I` 的大写，以及 **namer dot** 所标记的专名大写；带点的首字母缩写（如 `U.S.`）逐字母拼读。
@@ -95,7 +95,6 @@ python tools/build_data.py   # 生成 web/tables.js、web/data.js、web/reverse.
 ## 已知限制
 
 - 同音词的反向拼写本身有歧义（`sells`/`cells`、`would`/`wood`），解码器按词频取更常见的拼法。namer dot 与句首位置会被恢复，但没有 namer dot 的专名仍输出小写。
-- 英式模式是对 CMUdict 美式音素的规则/词汇集转换加少量例外表；生僻词与专名可能不符合英式特有元音（`BATH`、`CLOTH`、连接 r）。
 - LTS 规则与重音启发式仅供 OOV 词/人名兜底，质量由 `tools/eval_g2p.js` 跟踪。
 - 项目高度数据驱动：浏览器需解析 `web/data.js`（约 2.4 MB）与懒加载的 `web/reverse.js`（约 2.2 MB），加载策略见 `docs/design.md`。
 

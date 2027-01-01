@@ -1,6 +1,7 @@
 /* Shavian engine — pure logic, no DOM. Runs in the browser and in Node.
  *
- *  English text  ->  CMUdict phonemes  ->  Shavian (US or RP)  +  IPA
+ *  English text  ->  ReadLex / CMUdict  ->  Shavian (ReadLex or General
+ *                     American standard)  +  IPA
  *  Shavian text  ->  phonemes  ->  best English spelling (frequency-weighted
  *                     segmentation)  +  IPA
  *
@@ -221,7 +222,6 @@
   G2P.configure(foldWord, P.isVowel);
   var phonesToShavian = P.phonesToShavian;
   var phonesToIPA = P.phonesToIPA;
-  var ukTokens = P.ukTokens;
   var lts = G2P.lts;
   var intToWordsStr = NUM.intToWordsStr;
   var intToWords = NUM.intToWords;
@@ -260,13 +260,85 @@
     return res;
   }
 
-  function chooseVariant(wordRaw, variantIndex) {
-    var r = lookup(wordRaw);
-    if (!r) { return null; }
-    if (variantIndex > 0 && r.variants[variantIndex - 1]) {
-      return { phones: r.variants[variantIndex - 1], variants: r.variants, chosen: variantIndex };
+  /* --------------------------------------------------------------- readlex */
+  var rlMap = null, rlReverse = null;
+
+  function fromCode(code) {
+    var out = "";
+    for (var i = 0; i < code.length; i++) { out += String.fromCodePoint(0x10450 + code.charCodeAt(i) - 48); }
+    return out;
+  }
+
+  /* ReadLex marks word signs and reinserted r with capitals in its IPA. */
+  var RL_IPA = {
+    "\u00d0": "\u00f0\u0259", T: "tu\u02d0", N: "\u00e6nd", V: "\u0252v", F: "f\u0254\u02d0\u0279",
+    R: "\u0279", "\u00c6": "\u00e6", "\u2c6d": "\u0251", "\u018f": "\u0259", I: "\u026a", r: "\u0279"
+  };
+  function rlIPA(s) {
+    return s.replace(/[\u00d0TNVFR\u00c6\u2c6d\u018fIr]/g, function (c) { return RL_IPA[c]; });
+  }
+
+  function readlex() {
+    if (rlMap) { return rlMap; }
+    var text = (typeof window !== "undefined" && window.SHAVIAN_READLEX) ||
+      (typeof globalThis !== "undefined" && globalThis.SHAVIAN_READLEX) || "";
+    rlMap = new Map();
+    var lines = parseLines(text);
+    for (var i = 0; i < lines.length; i++) {
+      var tab = lines[i].indexOf("\t");
+      if (tab > 0) { rlMap.set(lines[i].slice(0, tab), lines[i].slice(tab + 1)); }
     }
-    return { phones: r.phones, variants: r.variants, chosen: 0 };
+    return rlMap;
+  }
+
+  function readlexEntry(word) {
+    var raw = readlex().get(word);
+    if (raw === undefined) { return null; }
+    var cols = raw.split("\t"), options = [];
+    for (var i = 1; i + 1 < cols.length; i += 2) {
+      options.push({ shavian: fromCode(cols[i]), ipa: rlIPA(cols[i + 1]) });
+    }
+    return {
+      rp: parseInt(cols[0].charAt(0), 36),
+      us: parseInt(cols[0].charAt(1), 36),
+      options: options
+    };
+  }
+
+  /* Conventional spellings that do not follow the dictionary pronunciation. */
+  var FIXED_SPELLINGS = new Set(["an", "mr", "mrs"]);
+
+  function normaliseStandard(mode) { return mode === "ga" || mode === "us" ? "ga" : "readlex"; }
+
+  /** General American spelling of one pronunciation. */
+  function americanOption(phones, entry) {
+    var tokens = P.spellTokens(phones);
+    var shavian = tokens.map(function (t) { return t.c; }).join("");
+    var known = entry ? entry.options : [];
+    var hit = known.filter(function (o) { return o.shavian === shavian; })[0] ||
+      known.filter(function (o) { return P.sameSounds(tokens, o.shavian); })[0];
+    return { shavian: hit ? hit.shavian : shavian, ipa: phonesToIPA(phones), phones: phones };
+  }
+
+  /** All spellings of a word under a standard, the preferred one first. */
+  function spellings(word, standard) {
+    var entry = readlexEntry(word);
+    if (entry && (standard === "readlex" || FIXED_SPELLINGS.has(word))) { return entry.options; }
+    var found = lookup(word);
+    if (!found) { return entry ? entry.options : null; }
+    var seen = dict(), out = [];
+    [found.phones].concat(found.variants).forEach(function (phones) {
+      var o = americanOption(phones, entry);
+      if (!seen[o.shavian]) { seen[o.shavian] = true; out.push(o); }
+    });
+    return out;
+  }
+
+  function chooseSpelling(word, standard, index) {
+    var options = spellings(word, standard);
+    if (!options) { return null; }
+    var chosen = options[index] ? index : 0;
+    return { shavian: options[chosen].shavian, ipa: options[chosen].ipa, options: options, chosen: chosen };
   }
 
   /* ------------------------------------------------------- number words */
@@ -303,7 +375,7 @@
   };
 
   function letterName(letter, mode) {
-    if (mode === "uk" && letter === "z") {
+    if (mode === "readlex" && letter === "z") {
       return [{ p: "Z", s: 0 }, { p: "EH", s: 1 }, { p: "D", s: 0 }];
     }
     return LETTER_NAMES[letter] || null;
@@ -365,17 +437,19 @@
     return t === "1";
   }
 
-  function convertSpokenToShavian(spoken, mode) {
+  function convertSpokenToShavian(spoken, mode, abbrev) {
     var parts = spoken.split(/(\s+|-)/);
     var built = "", ipaParts = [];
     for (var i = 0; i < parts.length; i++) {
       var pt = parts[i];
       if (!pt) { continue; }
       if (!/^[A-Za-z']+$/.test(pt)) { built += pt; continue; }
-      var pk = chooseVariant(pt, 0);
-      var pph = pk ? pk.phones : (lts(pt) || []);
-      built += phonesToShavian(pph, mode, pt);
-      ipaParts.push(phonesToIPA(pph, mode, pt));
+      var word = pt.toLowerCase();
+      var pick = chooseSpelling(word, mode, 0);
+      var guess = pick ? null : (lts(word) || []);
+      built += abbrev && ABBREV_MAP.has(word) ? ABBREV_MAP.get(word)
+        : (pick ? pick.shavian : phonesToShavian(guess));
+      ipaParts.push(pick ? pick.ipa : phonesToIPA(guess));
     }
     return { shavian: built, ipa: ipaParts.join(" ") };
   }
@@ -387,14 +461,14 @@
       if (ch === ".") { out += "."; continue; }
       var ph = spellOut(ch.toUpperCase(), mode);
       if (!ph) { out += ch; continue; }
-      out += phonesToShavian(ph, mode, ch);
-      ipaParts.push(phonesToIPA(ph, mode, ch));
+      out += phonesToShavian(ph);
+      ipaParts.push(phonesToIPA(ph));
     }
     return { shavian: out, ipa: ipaParts.join(".") };
   }
 
   function buildWordToken(token, mode, opts, variantPick, state) {
-    var useAbbrev = !!opts.abbrev;
+    var useAbbrev = opts.abbrev !== false;
     var namerDot = opts.namerDot !== false;
     var normToken = foldWord(token);
     var ch0 = token.charAt(0);
@@ -415,38 +489,41 @@
       var piece = rawPieces[pi];
       var folded = foldWord(piece);
       var picked = null, status = "dict";
-      var isInit = isInitialism(piece);
-      if (isInit) {
+      if (isInitialism(piece)) {
         var spPhones = spellOut(piece, mode);
         if (spPhones) {
-          picked = { phones: spPhones, variants: [], chosen: 0 };
+          picked = { shavian: phonesToShavian(spPhones), ipa: phonesToIPA(spPhones), options: [], chosen: 0 };
           status = "spell";
         }
       }
       if (!picked) {
         var pick = variantPick instanceof Map ? (variantPick.get(folded) || 0)
           : (variantPick && hasOwn(variantPick, folded) ? variantPick[folded] : 0);
-        picked = chooseVariant(folded, pick);
+        picked = chooseSpelling(folded, mode, pick);
+        if (picked && !useAbbrev && ABBREV_MAP.has(folded)) {
+          var full = lookup(folded);
+          if (full) {
+            picked = { shavian: phonesToShavian(full.phones), ipa: picked.ipa, options: [], chosen: 0 };
+          }
+        }
       }
       if (!picked) {
-        var g = lts(folded);
-        picked = { phones: g || [], variants: [], chosen: 0 };
+        var g = lts(folded) || [];
+        picked = { shavian: phonesToShavian(g), ipa: phonesToIPA(g), options: [], chosen: 0 };
         status = "guess";
         anyGuess = true;
         if (folded && state.unknown.indexOf(folded) < 0) { state.unknown.push(folded); }
       }
       if (status === "spell") { anySpell = true; }
-      var sh = phonesToShavian(picked.phones, mode, folded);
-      var ipa = phonesToIPA(picked.phones, mode, folded);
       pieces.push({
-        src: piece, word: folded, folded: folded, shavian: sh, ipa: ipa,
-        status: status, phones: picked.phones, variants: picked.variants, chosen: picked.chosen
+        src: piece, word: folded, folded: folded, shavian: picked.shavian, ipa: picked.ipa,
+        status: status, options: picked.options, chosen: picked.chosen
       });
-      builtParts.push(sh);
-      ipaParts.push(ipa);
+      builtParts.push(picked.shavian);
+      ipaParts.push(picked.ipa);
     }
     var built = builtParts.join("-");
-    var last = pieces[pieces.length - 1] || { word: normToken, phones: [], variants: [], chosen: 0 };
+    var last = pieces[pieces.length - 1] || { word: normToken, chosen: 0 };
     var statusAll = anyGuess ? "guess" : (anySpell ? "spell" : "dict");
 
     var propWord = false;
@@ -461,8 +538,7 @@
     var item = {
       src: token, word: last.word, shavian: built, ipa: ipaParts.join("-"),
       status: statusAll, proper: propWord, pieces: pieces,
-      // backwards-compatible summary fields for the last piece
-      phones: last.phones, variants: last.variants, chosen: last.chosen
+      chosen: last.chosen
     };
     var text = (propWord ? NAMER_DOT : "") + built;
     return { text: text, word: item };
@@ -471,7 +547,7 @@
   /* ------------------------------------------------- English -> Shavian */
   function textToShavian(text, opts) {
     opts = opts || {};
-    var mode = opts.mode === "uk" ? "uk" : "us";
+    var mode = normaliseStandard(opts.mode);
     var out = "", words = [], segments = [], unknown = [];
     var state = { unknown: unknown, firstRealWord: true };
     var variantPick = opts.variants || {};
@@ -539,7 +615,7 @@
         }
         if (hasPct) { spoken += " percent"; skipPctAt = afterIdx; }
         if (neg) { spoken = "minus " + spoken; }
-        var conv = convertSpokenToShavian(spoken, mode);
+        var conv = convertSpokenToShavian(spoken, mode, opts.abbrev !== false);
         var srcNum = (currency || "") + (neg ? "-" : "") + numRaw + (hasPct ? "%" : "");
         var numItem = { src: srcNum, word: null, spoken: spoken, shavian: conv.shavian, ipa: conv.ipa, status: "num", pieces: [] };
         out += conv.shavian; words.push(numItem); segments.push({ text: conv.shavian, word: numItem });
@@ -694,6 +770,51 @@
     return txt;
   }
 
+  /* Shavian -> words, from every ReadLex spelling. */
+  function readlexReverse() {
+    if (rlReverse) { return rlReverse; }
+    rlReverse = new Map();
+    readlex().forEach(function (raw, word) {
+      var cols = raw.split("\t");
+      for (var i = 1; i + 1 < cols.length; i += 2) {
+        var key = fromCode(cols[i]), list = rlReverse.get(key);
+        if (!list) { list = []; rlReverse.set(key, list); }
+        list.push({
+          word: word, order: (i - 1) / 2,
+          rp: parseInt(cols[0].charAt(0), 36), us: parseInt(cols[0].charAt(1), 36)
+        });
+      }
+    });
+    return rlReverse;
+  }
+
+  function wholeWord(res, cands, freqKey, edge) {
+    var seen = dict();
+    var ranked = cands.slice().sort(function (a, b) {
+      var fa = freqKey === "rp" ? a.rp + a.us : a.us, fb = freqKey === "rp" ? b.rp + b.us : b.us;
+      return (a.order - b.order) || (fb - fa) || (a.word.length - b.word.length) ||
+        (a.word < b.word ? -1 : 1);
+    }).filter(function (c) {
+      if (seen[c.word]) { return false; }
+      seen[c.word] = true;
+      return true;
+    });
+    res.cands = ranked.slice(0, 4).map(function (c) { return { word: c.word, bucket: c[freqKey] }; });
+    res.homophones = res.cands.slice(1).map(function (c) { return c.word; });
+    res.alts = res.homophones;
+    res.text = res.cands[0].word;
+    if (edge) {
+      res.phones = edge.phones.map(function (p) { return { p: p, s: 0 }; });
+      res.ipa = phonesToIPA(res.phones);
+    } else {
+      var known = spellings(res.text, freqKey === "rp" ? "readlex" : "ga") || [];
+      var match = known.filter(function (o) { return o.shavian === res.src; })[0] || known[0];
+      res.ipa = match ? match.ipa : "";
+    }
+    res.segments = [{ text: res.text, kind: "word" }];
+    return res;
+  }
+
   function decodeWord(sw, trie, opts) {
     var chars = Array.from(sw);
     var n = chars.length;
@@ -706,6 +827,10 @@
       res.segments = [{ text: res.text, kind: "word" }];
       return res;
     }
+
+    var standard = normaliseStandard(opts && opts.mode);
+    var direct = readlexReverse().get(sw);
+    if (direct && standard === "readlex") { return wholeWord(res, direct, "rp", null); }
 
     // 1. whole-word match: any complete reading. charEdges enumerates readings
     //    in the character table's option order (the accent's primary mapping
@@ -723,15 +848,13 @@
         hit = { edge: wholeEdges[we], cands: wholeEdges[we].cands };
       }
     }
+    if (direct) {
+      return wholeWord(res, direct.concat(hit ? hit.cands.map(function (c) {
+        return { word: c.word, us: c.bucket, order: 0 };
+      }) : []), "us", null);
+    }
     if (hit) {
-      res.cands = hit.cands.map(function (c) { return { word: c.word, bucket: c.bucket }; });
-      res.homophones = hit.cands.slice(1).map(function (c) { return c.word; });
-      res.alts = res.homophones;
-      res.text = hit.cands[0].word;
-      res.phones = hit.edge.phones.map(function (p) { return { p: p, s: 0 }; });
-      res.ipa = phonesToIPA(res.phones);
-      res.segments = [{ text: res.text, kind: "word" }];
-      return res;
+      return wholeWord(res, hit.cands.map(function (c) { return { word: c.word, us: c.bucket, order: 0 }; }), "us", hit.edge);
     }
 
     // 2. Viterbi over character positions (dictionary edges + unknown skips)
@@ -871,24 +994,10 @@
   }
 
   /* --------------------------------------------------------------- lookup API */
-  function describeWord(word) {
-    var r = lookup(word);
-    if (!r) { return null; }
-    var w = foldWord(word);
-    return {
-      word: word,
-      ipa: phonesToIPA(r.phones, "us", w),
-      ipaUk: phonesToIPA(r.phones, "uk", w),
-      shavian: phonesToShavian(r.phones, "us", w),
-      shavianUk: phonesToShavian(r.phones, "uk", w),
-      phones: r.phones,
-      variants: r.variants.map(function (v) {
-        return {
-          ipa: phonesToIPA(v, "us", w), ipaUk: phonesToIPA(v, "uk", w),
-          shavian: phonesToShavian(v, "us", w), shavianUk: phonesToShavian(v, "uk", w)
-        };
-      })
-    };
+  function describeWord(word, mode) {
+    var standard = normaliseStandard(mode);
+    var options = spellings(foldWord(word), standard);
+    return options ? { word: word, standard: standard, options: options } : null;
   }
 
   return {
@@ -896,7 +1005,7 @@
     foldWord: foldWord,
     decodeEnc: decodeEnc, encodePhones: encodePhones,
     phonesToIPA: phonesToIPA, phonesToShavian: phonesToShavian,
-    ukTokens: ukTokens,
+    spellings: spellings, readlexEntry: readlexEntry,
     shavianToPhoneSets: shavianToPhoneSets, keyOf: keyOf,
     lookup: lookup, describeWord: describeWord, lts: lts,
     textToShavian: textToShavian, shavianToEnglish: shavianToEnglish,

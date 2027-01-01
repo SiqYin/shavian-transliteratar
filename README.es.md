@@ -18,7 +18,7 @@
 
 ## Funciones
 
-- Inglés → shaviano con [CMUdict](https://github.com/cmusphinx/cmudict) (versión fijada en `data/sources.lock.json`), en modos **General American** y **inglés británico (no rótico)**. El modo británico convierte los fonemas estadounidenses mediante una capa fonológica británica (conjuntos léxicos LOT/CLOTH/BATH, r de enlace, ligaduras NEAR/SQUARE/NORTH/START, excepciones `-urry`); reglas y excepciones en `docs/design.md`.
+- Dos normas ortográficas a elegir: **ReadLex** (la norma de la comunidad, RP rótica, [Shavian-info/readlex](https://github.com/Shavian-info/readlex), MIT) y **americano general** (pronunciaciones de CMUdict escritas según las convenciones de ReadLex). CMUdict completa las palabras que faltan en ReadLex.
 - Salida **AFI amplia** con marcas de acento en ambos modos; el AFI y el shaviano se generan desde los mismos tokens fonológicos y siempre coinciden.
 - Shaviano → inglés: **decodificador de Viterbi** ponderado por frecuencia (lectura de palabra completa, candidatos del diccionario, segmentos desconocidos reescritos), conservando puntuación, guiones y texto mixto.
 - La salida inversa restaura mayúscula inicial, `I` y la mayúscula indicada por los **namer dots**; las siglas con puntos (`U.S.`) se deletrean.
@@ -82,7 +82,6 @@ Los archivos generados están versionados; las fuentes, URL, commits y SHA-256 e
 ## Limitaciones conocidas
 
 - Los homófonos (`sells`/`cells`, `would`/`wood`) se resuelven por frecuencia; los nombres propios sin namer dot quedan en minúscula.
-- El modo británico es una conversión por reglas y conjuntos léxicos con una pequeña lista de excepciones; palabras raras y nombres propios pueden fallar en una vocal británica concreta.
 - Las reglas LTS y el acento son un recurso heurístico cuya calidad sigue `tools/eval_g2p.js`.
 - El navegador analiza `web/data.js` (≈ 2,4 MB) y, bajo demanda, `web/reverse.js` (≈ 2,2 MB); ver `docs/design.md`.
 

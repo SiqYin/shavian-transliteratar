@@ -35,4 +35,5 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     fetch_source("frequency")
     fetch_source("notosh")
+    fetch_source("readlex")
     print("done")

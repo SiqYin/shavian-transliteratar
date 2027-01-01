@@ -7,7 +7,7 @@ plugins {
 // property name can never collide with the Android DSL properties.
 def cliProps = gradle.startParameter.projectProperties
 def appVersionCode = (cliProps["versionCode"] ?: "1").toString().toInteger()
-def appVersionName = (cliProps["versionName"] ?: "0.3.0").toString()
+def appVersionName = (cliProps["versionName"] ?: "1.0.0").toString()
 
 android {
     namespace 'io.github.siqyin.shavian'

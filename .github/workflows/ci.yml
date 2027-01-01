@@ -42,4 +42,4 @@ jobs:
       - name: Generated files are up to date
         run: |
           python tools/build_data.py
-          git diff --exit-code -- web/tables.js web/data.js web/reverse.js sw.js
+          git diff --exit-code -- web/tables.js web/data.js web/reverse.js web/readlex.js sw.js

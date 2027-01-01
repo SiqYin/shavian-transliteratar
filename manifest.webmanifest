@@ -1,7 +1,7 @@
 {
   "name": "Shavian Transliteratar",
   "short_name": "Shavian",
-  "description": "Bidirectional English ↔ Shavian alphabet converter with General American / RP pronunciations and IPA, powered by CMUdict.",
+  "description": "Bidirectional English ↔ Shavian alphabet converter with the ReadLex and General American spelling standards and IPA.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

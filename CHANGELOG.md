@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 — two spelling standards
+
+- Choose between the **ReadLex** standard and **General American** spelling, in
+  both directions. The old rule-based British mode is replaced by ReadLex.
+- Fixed American spellings: r-coloured vowels use their ligatures (𐑒𐑸 “car”,
+  not 𐑒𐑭𐑮), the LOT vowel is 𐑪 (𐑣𐑪𐑑 “hot”), unstressed “i” and final “y”
+  follow convention, and the five word signs are on by default.
+- New data: ReadLex (MIT).
+
 ## 0.3.0 — terminology and interface redesign
 
 ### Terminology (all 8 languages)

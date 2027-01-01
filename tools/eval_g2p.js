@@ -19,6 +19,7 @@ vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "numbers.js"), "utf8"
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "phonetics.js"), "utf8"));
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "g2p.js"), "utf8"));
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "data.js"), "utf8"));
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "readlex.js"), "utf8"));
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "reverse.js"), "utf8"));
 const S = require(path.join(ROOT, "web", "engine.js"));
 

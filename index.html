@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file:; style-src 'self'; img-src 'self' data: file:; font-src 'self' file:; connect-src 'self' file: https://ipwho.is https://get.geojs.io https://api.country.is; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shavian Transliteratar</title>
-<meta name="description" content="Bidirectional English ↔ Shavian alphabet converter with General American / RP pronunciations and IPA, powered by CMUdict.">
+<meta name="description" content="Bidirectional English ↔ Shavian alphabet converter with the ReadLex and General American spelling standards and IPA.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -41,7 +41,7 @@
 
 <main>
   <div id="viewConvert" class="view" role="tabpanel" aria-labelledby="tabConvert">
-    <p class="tagline" data-i18n="tagline">English ⇄ Shavian alphabet · CMUdict-powered, with General American / RP pronunciations, IPA and bidirectional conversion</p>
+    <p class="tagline" data-i18n="tagline">English ⇄ Shavian alphabet · ReadLex or General American spelling, with IPA and conversion in both directions</p>
 
     <div class="seg dirseg" role="tablist" id="dirSeg">
       <span class="seg-bubble" aria-hidden="true"></span>
@@ -52,16 +52,16 @@
     <div class="collapse" id="optsFwd">
       <div class="collapse-inner">
         <section class="opts">
-          <span class="opt-group" role="radiogroup" data-i18n-aria="accent" aria-label="Accent">
-            <span class="opt-caption" data-i18n="accent">Accent</span>
+          <span class="opt-group" role="radiogroup" data-i18n-aria="standard" aria-label="Spelling standard">
+            <span class="opt-caption" data-i18n="standard">Spelling standard</span>
             <span class="seg accentseg">
               <span class="seg-bubble" aria-hidden="true"></span>
-              <label class="seg-btn is-active"><input type="radio" name="mode" value="us" checked> <span data-i18n="modeUs">General American (rhotic)</span></label>
-              <label class="seg-btn"><input type="radio" name="mode" value="uk"> <span data-i18n="modeUk">British RP (non-rhotic)</span></label>
+              <label class="seg-btn is-active"><input type="radio" name="mode" value="readlex" checked> <span data-i18n="stdReadlex">ReadLex</span></label>
+              <label class="seg-btn"><input type="radio" name="mode" value="ga"> <span data-i18n="stdGa">General American</span></label>
             </span>
           </span>
           <span class="chips">
-            <label class="chip"><input type="checkbox" id="optAbbrev"><i aria-hidden="true"></i><span data-i18n="optAbbrev">Abbreviations (the/to/of/and/for)</span></label>
+            <label class="chip"><input type="checkbox" id="optAbbrev" checked><i aria-hidden="true"></i><span data-i18n="optAbbrev">Abbreviations (the/to/of/and/for)</span></label>
             <label class="chip"><input type="checkbox" id="optNamer" checked><i aria-hidden="true"></i><span data-i18n="optNamer">Namer dot for proper nouns</span></label>
             <label class="chip"><input type="checkbox" id="optNameStart"><i aria-hidden="true"></i><span data-i18n="optNameStart">Treat sentence-initial capitals as names</span></label>
           </span>
@@ -108,7 +108,7 @@
 
   <footer class="site-footer">
     <span id="stats"></span>
-    <span data-i18n="footerData">Data: CMU Pronouncing Dictionary · Font: Noto Sans Shavian (SIL OFL)</span>
+    <span data-i18n="footerData">Data: ReadLex, CMU Pronouncing Dictionary · Font: Noto Sans Shavian (SIL OFL)</span>
   </footer>
 </main>
 
@@ -127,6 +127,7 @@
 <script src="web/phonetics.js"></script>
 <script src="web/g2p.js"></script>
 <script src="web/data.js"></script>
+<script src="web/readlex.js"></script>
 <script src="web/engine.js"></script>
 <script src="web/motion.js"></script>
 <script src="web/app.js"></script>

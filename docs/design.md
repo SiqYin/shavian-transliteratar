@@ -75,43 +75,17 @@ longer digit strings fall back to digit-by-digit reading.
 `status:"num", raw:true`, and still owns a word entry so UI pairing stays
 aligned.
 
-## 4. Phonetics and the UK layer (`web/phonetics.js`)
+## 4. Spelling standards
 
-`phonesToIPA(phones, mode, word)` and `phonesToShavian(phones, mode, word)` use
-the same phoneme token sequence, so the Shavian and IPA lines of one mode can
-never disagree. US mode maps CMUdict ARPABET directly (`ER → Array 𐑼`,
-`AH0 → Ado`, `Y UW → Yew`).
-
-UK mode converts the US phoneme list into **UK phoneme tokens** (KIT, DRESS,
-TRAP, BATH, LOT, THOUGHT, STRUT, FOOT, GOOSE, FLEECE, FACE, PRICE, CHOICE,
-GOAT, MOUTH, COMMA, NURSE, NEAR, SQUARE, START, NORTH) plus consonants. Each
-token maps to one Shavian letter/ligature and one IPA string.
-
-Rules (see `ukTokens()`):
-
-- `YR + vowel`: linking r is kept; word-final r is dropped unless a ligature
-  represents it.
-- `AA R` → START (`Are`) word-finally, LOT + r before a vowel (`sorry` → ˈsɒɹi).
-- `EH R` → SQUARE (`Air`) word-finally, DRESS + r before a vowel (`very` → ˈveɹi).
-- `IH R` → NEAR (`Ear`) word-finally; before a vowel, KIT + r (`spirit`,
-  `mirror`) except words in `UK_NEAR_R` (`period`, `serious`, `hero`, `zero`,
-  `experience`, …) which take NEAR + r.
-- `IY R` → NEAR word-finally, FLEECE + r before a vowel.
-- `AO R` → NORTH (`Or`) word-finally; `AO` otherwise THOUGHT unless the word is
-  in `UK_CLOTH` (dog, gone, off, long, …) which use LOT.
-- `UH R` word-finally → FOOT + schwa (`tour`); before a vowel FOOT + r
-  (`tourist`).
-- `AA` and `AE` use LOT/TRAP unless the word is in `UK_BATH` (ask, bath, can't,
-  dance, class, father, …) which take BATH (`Ah`). This is a curated word list,
-  not a phonological rule.
-- `ER` stressed → NURSE (`Err`), unstressed `ER0`/`AXR` → COMMA.
-- Words in `UK_PHONE_OVERRIDES` (`hurry`, `worry`, `courage`, `current`, …) get
-  a US phone rewrite before conversion so `/ʌr/` is represented.
-- Unstressed `IY0` uses short IPA `i` (happy vowel).
-
-Limitations: rare words and names outside the exception lists can miss a
-UK-specific vowel. The lists are deliberately small, reviewable and covered by
-regression tests.
+- **ReadLex** (`mode: "readlex"`, default): the spelling and IPA come from
+  `data/readlex.tsv`; words it lacks fall through to the General American
+  speller. Homographs keep every spelling, most frequent first.
+- **General American** (`mode: "ga"`): CMUdict phones are spelled by
+  `spellTokens` (r ligatures, LOT = On, unstressed /ɪ i/ = If). When a ReadLex
+  spelling differs only by convention (`sameSounds`: cot/caught-style vowel
+  pairs and unstressed Ado/If/Eat), the ReadLex spelling is kept.
+- `an`, `mr` and `mrs` always use their ReadLex spelling.
+- Reverse conversion tries ReadLex spellings first, then the phone trie.
 
 ## 5. IPA conventions
 
