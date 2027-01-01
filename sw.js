@@ -1,5 +1,5 @@
 /* Shavian Transliteratar — offline cache (app shell + optional large data). */
-var CACHE = "shavian-53b002c53bd1";
+var CACHE = "shavian-e0d1e7050e90";
 var SHELL = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ var SHELL = [
   "./icon-maskable.svg",
   "./icon-192.png",
   "./icon-512.png",
+  "./web/theme.js",
+  "./web/motion.js",
   "./web/i18n.js",
   "./web/lang-detect.js",
   "./web/tables.js",

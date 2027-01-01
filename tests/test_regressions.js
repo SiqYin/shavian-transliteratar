@@ -168,6 +168,8 @@ section("E. Reverse engine");
 {
   eq(back("𐑒𐑨𐑑"), "Cat", "single word sentence-cased");
   eq(back("·𐑡𐑭𐑯 𐑤𐑦𐑝𐑟"), "John lives", "namer dot drives capitalisation");
+  eq(fw("and", { abbrev: true }).shavian, "𐑯", "abbrev and -> Nun");
+  eq(back("𐑞 𐑝 𐑯 𐑑 𐑓"), "The of and to for", "abbreviations decode to whole words");
   eq(back("𐑲 𐑥𐑧𐑑 𐑡𐑭𐑯"), "I met john", "I is upper-cased; undotted name stays lower-case");
   eq(back("𐑲 𐑥𐑧𐑑 ·𐑡𐑭𐑯"), "I met John", "namer dot restores name capitalisation");
   eq(back("𐑣𐑧𐑤𐑴, 𐑢𐑻𐑤𐑛!"), "Hello, world!", "sentence casing + punctuation");

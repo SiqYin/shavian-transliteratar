@@ -30,6 +30,7 @@
 - 五個經典蕭伯納縮寫（`the`、`of`、`and`、`to`、`for`）、可選專有名詞標記點、連字號詞亦支援逐片段異讀切換（`read`、`record`、`live` 等）。
 - 介面支援 **8 種語言**：English、简体中文、繁體中文、日本語、Français、Español、Deutsch、Italiano。
 - 可離線安裝的 PWA：快取名稱由 `tools/build_data.py` 寫入建置號；輸出詞元為可聚焦按鈕（鍵盤可操作），分頁與狀態區具 ARIA 語意。
+- Material You 風格介面：淺色／深色主題、毛玻璃、氣泡動效與可分類瀏覽的字母表頁面。
 
 ## 本地執行
 

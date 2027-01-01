@@ -75,7 +75,7 @@ LIGATURES = [
 SHAVIAN_ABBREV = {
     "the": "\U0001045E",   # They
     "of":  "\U0001045D",   # Vow
-    "and": "\U0001045F",   # Zoo
+    "and": "\U0001046F",   # Nun
     "to":  "\U00010451",   # Tot
     "for": "\U00010453",   # Fee
 }

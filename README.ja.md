@@ -31,6 +31,7 @@
 - 5 つの伝統的ショー略号（`the`/`of`/`and`/`to`/`for`）、任意の namer dot、ハイフン語も含めた片ごとの発音バリエーション（`read`、`record`、`live` など）。
 - UI は **8 言語**：English、简体中文、繁體中文、日本語、Français、Español、Deutsch、Italiano。
 - オフライン対応 PWA（キャッシュ名は `tools/build_data.py` がビルド ID を書き込み）、キーボード操作可能な語トークン、ARIA タブ／ステータス領域。
+- Material You 風の UI：ライト／ダークテーマ、すりガラス効果、バブルアニメーション、分類別の文字一覧ページ。
 
 ## ローカル実行
 

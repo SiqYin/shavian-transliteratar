@@ -28,6 +28,7 @@
 - Fünf klassische Shaw-Abkürzungen (`the`, `of`, `and`, `to`, `for`), optionale Namer Dots, Aussprachevarianten pro Bestandteil (auch bei Bindestrichwörtern: `read`, `record`, `live` …).
 - Oberfläche in **8 Sprachen**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
 - Offline-fähige PWA mit versioniertem Cache (Build-ID schreibt `tools/build_data.py` in `sw.js`), per Tastatur erreichbare Wort-Tokens, ARIA-Tabs und Statusbereiche.
+- Material-You-Oberfläche mit hellem / dunklem Design, Milchglaseffekt, Blasenanimationen und einer Alphabetseite nach Kategorien.
 
 ## Lokal ausführen
 

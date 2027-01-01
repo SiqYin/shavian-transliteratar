@@ -28,6 +28,7 @@
 - Cinq abréviations classiques (`the`, `of`, `and`, `to`, `for`), namer dots optionnels, variantes de prononciation par fragment (y compris mots à tiret : `read`, `record`, `live`…).
 - Interface en **8 langues** : English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
 - PWA hors ligne avec cache versionné (identifiant de build inscrit dans `sw.js` par `tools/build_data.py`), jetons de mots accessibles au clavier, onglets et zones d'état ARIA.
+- Interface Material You : thèmes clair / sombre, effets de verre dépoli, animations à bulles et page de l’alphabet par catégorie.
 
 ## Exécution locale
 

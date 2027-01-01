@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 — terminology and interface redesign
+
+### Terminology (all 8 languages)
+
+- Reviewed every UI string and README: accent names (General American /
+  Received Pronunciation), proper-noun marker, homophones, IPA abbreviations
+  (AFI/API), letter classes (“mostly” voiceless / voiced, since 𐑘 𐑙 𐑣 are
+  exceptions), Japanese and German wording.
+- The Up letter 𐑳 is now documented as /ʌ/ (it was listed as /ʊ/).
+- The abbreviation for “and” is now the standard 𐑯 (it was 𐑟), and lone
+  abbreviation letters convert back to their words (𐑞 was read as “Th”).
+
+### Interface
+
+- Rebuilt in a Material You style with glass surfaces and drifting bubbles:
+  sliding-bubble switches, separate Convert and Alphabet pages, category
+  filter, word / letter bottom sheet, custom language menu.
+- Light and dark themes with a circular reveal transition.
+- Spring animations for every switch, button and panel; reduced-motion
+  preferences are respected.
+- New app icons. Android: follows the system theme and stays clear of the
+  status bar and keyboard on Android 15.
+
 ## 0.2.0 — audit remediation
 
 Full audit and remediation of the early prototype. Highlights:

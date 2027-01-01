@@ -31,6 +31,12 @@
 
   var MESSAGES = {
     en: {
+      navConvert: "Convert",
+      navChart: "Alphabet",
+      theme: "Light / dark theme",
+      close: "Close",
+      filterAll: "All",
+      copyLetter: "Copy letter",
       title: "Shavian Transliteratar",
       tagline: "English \u21c4 Shavian alphabet \u00b7 CMUdict-powered, with General American / RP pronunciations, IPA and bidirectional conversion",
       dirFwd: "English \u2192 Shavian",
@@ -83,6 +89,12 @@
     },
 
     "zh-Hans": {
+      navConvert: "转换",
+      navChart: "字母表",
+      theme: "切换浅色 / 深色主题",
+      close: "关闭",
+      filterAll: "全部",
+      copyLetter: "复制字母",
       title: "萧伯纳字母转写器",
       tagline: "英语 ⇄ 萧伯纳字母 · 基于 CMUdict，支持美式 / 英式发音、IPA 与双向转写",
       dirFwd: "英语 → 萧伯纳字母",
@@ -135,6 +147,12 @@
     },
 
     "zh-Hant": {
+      navConvert: "轉換",
+      navChart: "字母表",
+      theme: "切換淺色 / 深色主題",
+      close: "關閉",
+      filterAll: "全部",
+      copyLetter: "複製字母",
       title: "蕭伯納字母轉寫器",
       tagline: "英語 ⇄ 蕭伯納字母 · 基於 CMUdict，支援美式 / 英式發音、IPA 與雙向轉寫",
       dirFwd: "英語 → 蕭伯納字母",
@@ -187,6 +205,12 @@
     },
 
     ja: {
+      navConvert: "変換",
+      navChart: "文字一覧",
+      theme: "ライト／ダークテーマの切り替え",
+      close: "閉じる",
+      filterAll: "すべて",
+      copyLetter: "文字をコピー",
       title: "ショー文字（Shavian）変換ツール",
       tagline: "英語 ⇄ ショー文字・CMUdict ベース。一般米語／容認発音（RP）、IPA 表記、双方向変換に対応",
       dirFwd: "英語 → ショー文字",
@@ -239,6 +263,12 @@
     },
 
     fr: {
+      navConvert: "Conversion",
+      navChart: "Alphabet",
+      theme: "Thème clair / sombre",
+      close: "Fermer",
+      filterAll: "Tout",
+      copyLetter: "Copier la lettre",
       title: "Translittérateur shavien",
       tagline: "Anglais ⇄ alphabet shavien · Basé sur CMUdict, avec prononciations américaine générale et RP, API et conversion bidirectionnelle",
       dirFwd: "Anglais → shavien",
@@ -291,6 +321,12 @@
     },
 
     es: {
+      navConvert: "Convertir",
+      navChart: "Alfabeto",
+      theme: "Tema claro / oscuro",
+      close: "Cerrar",
+      filterAll: "Todas",
+      copyLetter: "Copiar letra",
       title: "Transliterador shaviano",
       tagline: "Inglés ⇄ alfabeto shaviano · Basado en CMUdict, con pronunciación americana general y RP, AFI y conversión bidireccional",
       dirFwd: "Inglés → shaviano",
@@ -343,6 +379,12 @@
     },
 
     de: {
+      navConvert: "Umwandeln",
+      navChart: "Alphabet",
+      theme: "Helles / dunkles Design",
+      close: "Schließen",
+      filterAll: "Alle",
+      copyLetter: "Buchstaben kopieren",
       title: "Shaw-Transliterator",
       tagline: "Englisch ⇄ Shaw-Alphabet · Auf CMUdict-Basis, mit allgemeinamerikanischer und RP-Aussprache, IPA und Umwandlung in beide Richtungen",
       dirFwd: "Englisch → Shaw-Schrift",
@@ -395,6 +437,12 @@
     },
 
     it: {
+      navConvert: "Converti",
+      navChart: "Alfabeto",
+      theme: "Tema chiaro / scuro",
+      close: "Chiudi",
+      filterAll: "Tutte",
+      copyLetter: "Copia lettera",
       title: "Traslitteratore shaviano",
       tagline: "Inglese ⇄ alfabeto shaviano · Basato su CMUdict, con pronunce americana generale e RP, AFI e conversione bidirezionale",
       dirFwd: "Inglese → shaviano",

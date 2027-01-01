@@ -16,6 +16,12 @@ async function main() {
     await sharp(svg, { density: 384 }).resize(size, size).png().toFile(out);
     console.log("wrote", path.basename(out));
   }
+  const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+  for (const [name, size] of Object.entries(densities)) {
+    const out = path.join(ROOT, "android/app/src/main/res/mipmap-" + name, "ic_launcher.png");
+    await sharp(svg, { density: 384 }).resize(size, size).png().toFile(out);
+    console.log("wrote mipmap", name);
+  }
   const mask = fs.readFileSync(path.join(ROOT, "icon-maskable.svg"));
   const outMask = path.join(ROOT, "icon-maskable-512.png");
   await sharp(mask, { density: 384 }).resize(512, 512).png().toFile(outMask);

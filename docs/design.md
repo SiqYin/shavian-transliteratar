@@ -182,7 +182,19 @@ Service worker: install caches only the small shell; `data.js` and `reverse.js`
 are cached by the fetch handler (stale-while-revalidate with a build-versioned
 cache name). Older `shavian-*` caches are deleted on activate.
 
-## 9. Privacy and security
+## 9. Interface and motion
+
+- `web/theme.js` runs before first paint and applies `localStorage.shavian-theme`
+  or the system scheme.
+- `web/motion.js` holds every motion primitive (`reveal`, sliding segment
+  bubble, ripple, burst, drifting bubbles, view transitions). All of them are
+  no-ops under `prefers-reduced-motion`.
+- The CSP forbids inline style attributes in markup, so dynamic styles are set
+  through the CSSOM only.
+- The Android shell exposes `SHAVIAN_SHELL.setDark(boolean)` so the system bars
+  follow the page theme.
+
+## 10. Privacy and security
 
 - The page makes no network requests except the three geo-IP endpoints listed
   in the CSP (`ipwho.is`, `get.geojs.io`, `api.country.is`); the font is

@@ -4,13 +4,20 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -28,6 +35,39 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://" + APP_HOST + "/assets/www/index.html";
 
     private WebView webView;
+    private FrameLayout root;
+
+    /** Lets the page keep the system bars in step with its light / dark theme. */
+    private final class ShellBridge {
+        @JavascriptInterface
+        public void setDark(final boolean dark) {
+            runOnUiThread(() -> paintBars(dark));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paintBars(boolean dark) {
+        int color = dark ? 0xFF121019 : 0xFFF7F4FF;
+        Window window = getWindow();
+        root.setBackgroundColor(color);
+        webView.setBackgroundColor(color);
+        window.setStatusBarColor(color);
+        window.setNavigationBarColor(color);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                bars.setSystemBarsAppearance(dark ? 0 : light, light);
+            }
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            window.getDecorView().setSystemUiVisibility(dark ? 0 : flags);
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -35,7 +75,19 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         webView = new WebView(this);
-        setContentView(webView);
+        root = new FrameLayout(this);
+        root.addView(webView);
+        setContentView(root);
+
+        // Android 15 draws edge to edge: keep the page clear of bars and keyboard.
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets in = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(in.left, in.top, in.right, in.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -75,7 +127,10 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        webView.setBackgroundColor(0xFFFBFAF6);
+        webView.addJavascriptInterface(new ShellBridge(), "SHAVIAN_SHELL");
+        paintBars((getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);

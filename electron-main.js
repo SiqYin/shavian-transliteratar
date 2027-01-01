@@ -2,7 +2,7 @@
  * Loads the exact same web app over file://, so the responsive desktop
  * layout applies and language detection treats it as an installed app. */
 "use strict";
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, nativeTheme, shell } = require("electron");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
@@ -15,10 +15,10 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 980,
+    minWidth: 420,
     minHeight: 620,
     autoHideMenuBar: true,
-    backgroundColor: "#fbfaf6",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#121019" : "#f7f4ff",
     icon: path.join(__dirname, "icon-256.png"),
     show: false,
     webPreferences: {

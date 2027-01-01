@@ -42,7 +42,11 @@
 
   var NAMER_DOT = T.namerDot;
   var ABBREV_MAP = new Map();
-  Object.keys(T.abbrev).forEach(function (w) { ABBREV_MAP.set(w, T.abbrev[w]); });
+  var ABBREV_WORDS = new Map();
+  Object.keys(T.abbrev).forEach(function (w) {
+    ABBREV_MAP.set(w, T.abbrev[w]);
+    ABBREV_WORDS.set(T.abbrev[w], w);
+  });
 
   /* --------------------------------------------------------------- folding */
   var FOLD_MAP = {
@@ -694,6 +698,14 @@
     var chars = Array.from(sw);
     var n = chars.length;
     var res = { src: sw, shavian: sw, status: "dict", complete: true, cands: [], homophones: [], segments: [], segmented: false };
+
+    // A lone abbreviation letter stands for its whole word.
+    if (ABBREV_WORDS.has(sw)) {
+      res.text = ABBREV_WORDS.get(sw);
+      res.ipa = "";
+      res.segments = [{ text: res.text, kind: "word" }];
+      return res;
+    }
 
     // 1. whole-word match: any complete reading. charEdges enumerates readings
     //    in the character table's option order (the accent's primary mapping

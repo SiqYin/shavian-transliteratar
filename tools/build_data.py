@@ -203,6 +203,7 @@ ASSETS = [
     "web/tables.js", "web/lts.js", "web/numbers.js", "web/phonetics.js", "web/g2p.js",
     "web/data.js", "web/reverse.js", "web/engine.js", "web/app.js", "web/i18n.js",
     "web/lang-detect.js", "web/styles.css",
+    "web/theme.js", "web/motion.js",
 ]
 h = hashlib.sha1()
 for rel in ASSETS:

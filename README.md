@@ -35,6 +35,7 @@ Grab the **Windows installer / portable exe** and the **Android APK** from [Rele
 - Five classic Shavian abbreviations (`the`, `of`, `and`, `to`, `for`), optional namer dots for proper names, per-piece pronunciation variants (`read`, `record`, `live`, …) for hyphenated words too.
 - Interface in **8 languages**: English, 简体中文, 繁體中文, 日本語, Français, Español, Deutsch, Italiano.
 - Offline-capable installable PWA with versioned cache (build id is stamped into `sw.js` by `tools/build_data.py`), keyboard-accessible word tokens and ARIA tabs/status regions.
+- Material You interface with light / dark themes, glass surfaces, bubble motion and a browsable alphabet page.
 
 ## Run locally
 
